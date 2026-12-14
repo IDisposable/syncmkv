@@ -1,6 +1,29 @@
 package name
 
-import "testing"
+import (
+	"path/filepath"
+	"testing"
+)
+
+func TestWildTitle(t *testing.T) {
+	movie, _, _, ok := Desired(FromPath(WildPath(filepath.Join("Movies", "What Time_ (2001).mkv"))), false)
+	if !ok || !Same("What Time?", movie) || !Same("What Time_", movie) {
+		t.Fatalf("movie %q ok=%v", movie, ok)
+	}
+	if Same("What Time", movie) || Same("Whut Time?", movie) {
+		t.Fatalf("movie %q matched a different title", movie)
+	}
+	// Without a space, "_" is a word separator.
+	sep, _, _, ok := Desired(FromPath(WildPath(filepath.Join("Movies", "What_Time.mkv"))), false)
+	if !ok || sep != "What Time" {
+		t.Fatalf("separator %q ok=%v", sep, ok)
+	}
+	p := WildPath(filepath.Join("TV", "Marvel_s Agents", "Season 1", "S01E02 - Who_s There_.mkv"))
+	ep, _, _, ok := Desired(FromPath(p), true)
+	if !ok || !Same("Marvel's Agents - S01E02 - Who's There?", ep) {
+		t.Fatalf("series %q ok=%v", ep, ok)
+	}
+}
 
 func TestMovieTitle(t *testing.T) {
 	f := FromGroups([]Group{{

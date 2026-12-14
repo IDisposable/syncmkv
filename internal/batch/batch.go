@@ -49,15 +49,17 @@ func File(ctx context.Context, path string, opt fileOpts) (Result, error) {
 	if err != nil {
 		return Result{Path: path, Action: ActError}, err
 	}
-	fields := name.Merge(name.FromGroups(groupsOf(c.Tags)), name.FromPath(path))
-	title, kind, reason, ok := name.Desired(fields, opt.series)
+	tags := name.FromGroups(groupsOf(c.Tags))
+	title, kind, reason, ok := name.Desired(name.Merge(tags, name.FromPath(path)), opt.series)
 	res := Result{Path: path, Old: c.Info.Title, New: title, Kind: kind}
 	if !ok {
 		res.Action = ActSkip
 		res.Reason = reason
 		return res, nil
 	}
-	if c.Info.Title == title {
+	// A "_" in the path can stand for a character that a file name cannot hold.
+	wild, _, _, wildOK := name.Desired(name.Merge(tags, name.FromPath(name.WildPath(path))), opt.series)
+	if c.Info.Title == title || (wildOK && name.Same(c.Info.Title, wild)) {
 		res.Action = ActSame
 		return res, nil
 	}

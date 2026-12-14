@@ -276,6 +276,47 @@ func Desired(f Fields, withSeries bool) (title, kind, reason string, ok bool) {
 	return "", "", "no title found", false
 }
 
+// wild stands for one "_" from the path. It is a private-use rune, so the
+// parser keeps it as a word character.
+const wild = '\uE000'
+
+// WildPath replaces each "_" with a wildcard in each path segment that has a space.
+// There the "_" is a character that a file name cannot hold, not a word separator.
+// Give the result to FromPath, then compare titles with Same.
+func WildPath(p string) string {
+	var b strings.Builder
+	start := 0
+	for i := 0; i <= len(p); i++ {
+		if i < len(p) && p[i] != '/' && p[i] != '\\' {
+			continue
+		}
+		seg := p[start:i]
+		if strings.Contains(seg, " ") {
+			seg = strings.ReplaceAll(seg, "_", string(wild))
+		}
+		b.WriteString(seg)
+		if i < len(p) {
+			b.WriteByte(p[i])
+		}
+		start = i + 1
+	}
+	return b.String()
+}
+
+// Same reports whether old equals want. A wildcard in want matches any one rune in old.
+func Same(old, want string) bool {
+	o, w := []rune(old), []rune(want)
+	if len(o) != len(w) {
+		return false
+	}
+	for i := range w {
+		if w[i] != wild && w[i] != o[i] {
+			return false
+		}
+	}
+	return true
+}
+
 func parseStem(stem string) Fields {
 	var f Fields
 	if m := reSE.FindStringSubmatch(stem); m != nil {
