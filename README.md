@@ -17,17 +17,72 @@ The program does not write a file until you pass `-apply`.
 Pass `-rewrite` as well when a longer title does not fit in the header.
 Without `-rewrite`, that file is skipped.
 
-## Download
+## Install
 
-On Windows, install with winget:
+### Windows
+
+Install with [winget](https://learn.microsoft.com/windows/package-manager/winget/):
 
 ```sh
 winget install IDisposable.syncmkv
 ```
 
+winget puts `syncmkv` on the `PATH`. Open a new terminal to use it.
+
+| Task | Command |
+| --- | --- |
+| Upgrade | `winget upgrade IDisposable.syncmkv` |
+| Uninstall | `winget uninstall IDisposable.syncmkv` |
+
+### macOS and Linux with Homebrew
+
+Install with [Homebrew](https://brew.sh):
+
+```sh
+brew install IDisposable/tap/syncmkv
+```
+
+| Task | Command |
+| --- | --- |
+| Upgrade | `brew upgrade syncmkv` |
+| Uninstall | `brew uninstall syncmkv` |
+
+### Ubuntu and Debian
+
+Add the syncmkv APT repository one time:
+
+```sh
+sudo install -d -m 0755 /etc/apt/keyrings
+sudo curl -fsSLo /etc/apt/keyrings/syncmkv.gpg https://idisposable.github.io/syncmkv/syncmkv.gpg
+echo "deb [signed-by=/etc/apt/keyrings/syncmkv.gpg] https://idisposable.github.io/syncmkv ./" | sudo tee /etc/apt/sources.list.d/syncmkv.list
+```
+
+Then install:
+
+```sh
+sudo apt update
+sudo apt install syncmkv
+```
+
+| Task | Command |
+| --- | --- |
+| Upgrade | `sudo apt update && sudo apt upgrade` |
+| Uninstall | `sudo apt remove syncmkv` |
+
+The repository has amd64 and arm64 packages of the latest release.
+Each GitHub release also has the `.deb` files, for `sudo apt install ./syncmkv_<version>_amd64.deb`.
+
+### Archives
+
 The GitHub Releases page has builds for Linux, macOS, and Windows, on amd64 and arm64.
 Each archive contains the `syncmkv` program, this file, and `LICENSE`.
-`checksums.txt` has the SHA-256 of each archive.
+`checksums.txt` has the SHA-256 of each archive and package.
+
+On macOS, a downloaded program is blocked until you remove the quarantine attribute:
+
+```sh
+xattr -d com.apple.quarantine syncmkv
+```
 
 ## Release
 
@@ -41,9 +96,14 @@ git push origin v1.0.0
 A tag with a hyphen, such as `v1.1.0-rc1`, makes a prerelease.
 `syncmkv -version` shows the tag of the build.
 
-For a release that is not a prerelease, the workflow also opens a pull request on [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) for the new version.
-This step needs the repository secret `WINGET_TOKEN`, a classic personal access token with `public_repo` scope, and a fork of winget-pkgs in the owner account.
-Without the secret, the step does nothing.
+For a release that is not a prerelease, the workflow also publishes the new version to APT, winget, and Homebrew.
+Each step needs a repository secret. Without the secret, the step does nothing.
+
+| Step | Secret | Value |
+| --- | --- | --- |
+| Deploy the APT repository to GitHub Pages | `APT_GPG_PRIVATE_KEY` | Armored GPG private key with no passphrase. Pages source must be "GitHub Actions", and the `github-pages` environment must allow tags `v*`. |
+| Open a pull request on [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) | `WINGET_TOKEN` | Classic, `public_repo` scope. Also needs a fork of winget-pkgs in the owner account. |
+| Write `Formula/syncmkv.rb` to [IDisposable/homebrew-tap](https://github.com/IDisposable/homebrew-tap) | `HOMEBREW_TAP_TOKEN` | Fine-grained, Contents read and write on homebrew-tap |
 
 ## Build
 
@@ -59,10 +119,13 @@ go build -o bin/syncmkv ./cmd/syncmkv
 | Target | Result |
 | --- | --- |
 | `make cross` | A build for each release platform in `bin/<package>/` |
-| `make dist` | The release archives and `checksums.txt` in `bin/dist/` |
+| `make dist` | The release archives, the `.deb` packages, and `checksums.txt` in `bin/dist/` |
+| `make formula` | The Homebrew formula in `bin/syncmkv.rb`, from `packaging/homebrew/syncmkv.rb` and `bin/dist/checksums.txt` |
+| `make apt APT_KEY=<key ID>` | The signed APT repository in `bin/apt/`, from the `.deb` files in `bin/dist/` |
 | `make clean` | Removes `bin/` |
 
-`make dist` needs `zip`, `tar`, and `sha256sum`.
+`make dist` needs `zip`, `tar`, `sha256sum`, and `dpkg-deb`.
+`make apt` needs `apt-ftparchive` (package `apt-utils`) and `gpg`.
 
 ## Use
 
