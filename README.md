@@ -101,7 +101,7 @@ Each step needs a repository secret. Without the secret, the step does nothing.
 
 | Step | Secret | Value |
 | --- | --- | --- |
-| Deploy the APT repository to GitHub Pages | `APT_GPG_PRIVATE_KEY` | Armored GPG private key with no passphrase. Pages source must be "GitHub Actions", and the `github-pages` environment must allow tags `v*`. |
+| Deploy the APT repository to GitHub Pages (`apt.yml`, which you can also run by hand for a tag) | `APT_GPG_PRIVATE_KEY` | Armored GPG private key with no passphrase. Pages source must be "GitHub Actions", and the `github-pages` environment must allow tags `v*`. |
 | Open a pull request on [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) | `WINGET_TOKEN` | Classic, `public_repo` scope. Also needs a fork of winget-pkgs in the owner account. |
 | Write `Formula/syncmkv.rb` to [IDisposable/homebrew-tap](https://github.com/IDisposable/homebrew-tap) | `HOMEBREW_TAP_TOKEN` | Fine-grained, Contents read and write on homebrew-tap |
 

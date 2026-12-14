@@ -1,0 +1,68 @@
+name: APT repository
+
+# Publishes the signed APT repository with the .deb files of one release to GitHub Pages.
+# The release workflow calls it. Run it by hand to publish a release again.
+# It does nothing when the APT_GPG_PRIVATE_KEY secret does not exist
+# (an armored GPG private key with no passphrase).
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, for example v1.2.1
+        type: string
+        required: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      enabled: ${{ steps.check.outputs.enabled }}
+    env:
+      APT_GPG_PRIVATE_KEY: ${{ secrets.APT_GPG_PRIVATE_KEY }}
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ inputs.tag }}
+    steps:
+      - id: check
+        run: echo "enabled=${{ env.APT_GPG_PRIVATE_KEY != '' }}" >> "$GITHUB_OUTPUT"
+      - if: ${{ steps.check.outputs.enabled == 'true' }}
+        uses: actions/checkout@v7
+      - if: ${{ steps.check.outputs.enabled == 'true' }}
+        run: |
+          command -v apt-ftparchive || { sudo apt-get update && sudo apt-get install -y apt-utils; }
+          gh release download "$VERSION" -p '*.deb' -D bin/dist
+          echo "$APT_GPG_PRIVATE_KEY" | gpg --batch --import
+          make apt APT_KEY="$(gpg --list-secret-keys --with-colons | awk -F: '$1=="fpr" {print $10; exit}')"
+      - if: ${{ steps.check.outputs.enabled == 'true' }}
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: bin/apt
+
+  # The deploy is in its own job, and it tries again after a delay, because the artifact list
+  # can be empty right after the upload (https://github.com/actions/deploy-pages/issues/451).
+  deploy:
+    needs: build
+    if: ${{ needs.build.outputs.enabled == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url || steps.retry.outputs.page_url }}
+    steps:
+      - id: deploy
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+      - if: ${{ steps.deploy.outcome == 'failure' }}
+        run: sleep 30
+      - if: ${{ steps.deploy.outcome == 'failure' }}
+        id: retry
+        uses: actions/deploy-pages@v5

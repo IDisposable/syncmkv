@@ -58,39 +58,18 @@ jobs:
           git commit -m "syncmkv $VERSION"
           git push
 
-  # Publishes the signed APT repository with the .deb files of this release to GitHub Pages.
-  # It runs only when the APT_GPG_PRIVATE_KEY secret exists (an armored GPG private key with no passphrase).
+  # See apt.yml.
   apt:
     needs: release
     if: ${{ !contains(github.ref_name, '-') }}
-    runs-on: ubuntu-latest
     permissions:
       contents: read
       pages: write
       id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    env:
-      APT_GPG_PRIVATE_KEY: ${{ secrets.APT_GPG_PRIVATE_KEY }}
-      GH_TOKEN: ${{ github.token }}
-      VERSION: ${{ github.ref_name }}
-    steps:
-      - if: ${{ env.APT_GPG_PRIVATE_KEY != '' }}
-        uses: actions/checkout@v7
-      - if: ${{ env.APT_GPG_PRIVATE_KEY != '' }}
-        run: |
-          command -v apt-ftparchive || { sudo apt-get update && sudo apt-get install -y apt-utils; }
-          gh release download "$VERSION" -p '*.deb' -D bin/dist
-          echo "$APT_GPG_PRIVATE_KEY" | gpg --batch --import
-          make apt APT_KEY="$(gpg --list-secret-keys --with-colons | awk -F: '$1=="fpr" {print $10; exit}')"
-      - if: ${{ env.APT_GPG_PRIVATE_KEY != '' }}
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: bin/apt
-      - if: ${{ env.APT_GPG_PRIVATE_KEY != '' }}
-        id: deploy
-        uses: actions/deploy-pages@v5
+    uses: ./.github/workflows/apt.yml
+    with:
+      tag: ${{ github.ref_name }}
+    secrets: inherit
 
   # Opens a pull request on microsoft/winget-pkgs from the owner's fork of winget-pkgs.
   # It runs only when the WINGET_TOKEN secret exists (a classic PAT with public_repo scope).
