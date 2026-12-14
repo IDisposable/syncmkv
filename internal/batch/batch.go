@@ -154,6 +154,9 @@ func replaceFile(tmp, dst string) error {
 	return os.Rename(tmp, dst)
 }
 
+// Version is set at build time with -ldflags "-X syncmkv/internal/batch.Version=...".
+var Version = "dev"
+
 // Run is the command entry point.
 func Run(args []string, stdout, stderr io.Writer) int {
 	apply := false
@@ -177,6 +180,9 @@ func Run(args []string, stdout, stderr io.Writer) int {
 			recurse = false
 		case a == "-v":
 			verbose = true
+		case a == "-version" || a == "--version":
+			fmt.Fprintf(stdout, "syncmkv %s\n", Version)
+			return 0
 		case a == "-h" || a == "-help" || a == "--help":
 			fmt.Fprint(stderr, usage)
 			return 0
@@ -378,4 +384,5 @@ Options:
   -rewrite        allow a full file copy when the title does not fit in the header
   -recurse=false  do not enter subdirectories
   -v              show files that already have the correct title
+  -version        show the program version
 `

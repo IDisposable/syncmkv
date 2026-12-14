@@ -17,20 +17,46 @@ The program does not write a file until you pass `-apply`.
 Pass `-rewrite` as well when a longer title does not fit in the header.
 Without `-rewrite`, that file is skipped.
 
+## Download
+
+The GitHub Releases page has builds for Linux, macOS, and Windows, on amd64 and arm64.
+Each archive contains the `syncmkv` program and this file.
+`checksums.txt` has the SHA-256 of each archive.
+
+## Release
+
+Push a tag that starts with `v`. The release workflow tests the code, builds each archive, and makes the GitHub release.
+
+```sh
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+A tag with a hyphen, such as `v1.1.0-rc1`, makes a prerelease.
+`syncmkv -version` shows the tag of the build.
+
 ## Build
 
 The program needs Go 1.27.1.
 It uses the `mkvgo` module to read and write Matroska files.
 
-```
+```sh
 go build -o bin/syncmkv ./cmd/syncmkv
 ```
 
-`make dist` builds Linux amd64 and Windows amd64.
+`make build` also sets the version from `git describe`. Set `VERSION=...` to use a different version.
+
+| Target | Result |
+| --- | --- |
+| `make cross` | A build for each release platform in `bin/<package>/` |
+| `make dist` | The release archives and `checksums.txt` in `bin/dist/` |
+| `make clean` | Removes `bin/` |
+
+`make dist` needs `zip`, `tar`, and `sha256sum`.
 
 ## Use
 
-```
+```sh
 syncmkv /path/to/videos
 syncmkv -apply /path/to/videos
 ```
