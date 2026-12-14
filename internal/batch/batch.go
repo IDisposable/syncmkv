@@ -3,6 +3,7 @@ package batch
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -104,7 +105,7 @@ func itemsOf(tags []matroska.SimpleTag) []name.Item {
 }
 
 func needsFullRewrite(err error) bool {
-	return err != nil && strings.Contains(err.Error(), "exceeds available space")
+	return err != nil && errors.Is(err, matroska.ErrNoRoomInPlace)
 }
 
 // editor sets the title and re-applies tags and chapters. The edit calls
