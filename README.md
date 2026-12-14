@@ -97,18 +97,30 @@ A tag with a hyphen, such as `v1.1.0-rc1`, makes a prerelease.
 `syncmkv -version` shows the tag of the build.
 
 For a release that is not a prerelease, the workflow also publishes the new version to APT, winget, and Homebrew.
-Each step needs a repository secret. Without the secret, the step does nothing.
+Each channel is its own workflow and needs a repository secret. Without the secret, the workflow does nothing.
 
-| Step | Secret | Value |
-| --- | --- | --- |
-| Deploy the APT repository to GitHub Pages (`apt.yml`, which you can also run by hand for a tag) | `APT_GPG_PRIVATE_KEY` | Armored GPG private key with no passphrase. Pages source must be "GitHub Actions", and the `github-pages` environment must allow tags `v*`. |
-| Open a pull request on [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) | `WINGET_TOKEN` | Classic, `public_repo` scope. Also needs a fork of winget-pkgs in the owner account. |
-| Write `Formula/syncmkv.rb` to [IDisposable/homebrew-tap](https://github.com/IDisposable/homebrew-tap) | `HOMEBREW_TAP_TOKEN` | Fine-grained, Contents read and write on homebrew-tap |
+| Workflow | Action | Secret | Value |
+| --- | --- | --- | --- |
+| `apt.yml` | Deploy the APT repository to GitHub Pages | `APT_GPG_PRIVATE_KEY` | Armored GPG private key with no passphrase. Pages source must be "GitHub Actions", and the `github-pages` environment must allow tags `v*`. |
+| `winget.yml` | Open a pull request on [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) | `WINGET_TOKEN` | Classic, `public_repo` scope. Also needs a fork of winget-pkgs in the owner account. |
+| `homebrew.yml` | Write `Formula/syncmkv.rb` to [IDisposable/homebrew-tap](https://github.com/IDisposable/homebrew-tap) | `HOMEBREW_TAP_TOKEN` | Fine-grained, Contents read and write on homebrew-tap |
+
+To publish a release to one channel again, run its workflow by hand:
+
+```sh
+gh workflow run winget.yml -R IDisposable/syncmkv -f tag=v1.2.1
+```
 
 ## Build
 
 The program needs Go 1.27.1.
 It uses the `mkvgo` module to read and write Matroska files.
+
+The build uses a patched `mkvgo` from the fork [IDisposable/mkvgo](https://github.com/IDisposable/mkvgo).
+The patch keeps the target level (`TargetTypeValue`) of each tag when the program writes the tags again.
+Without it, a full rewrite of an episode loses the episode title and number.
+A `replace` directive in `go.mod` selects the fork.
+Remove the directive when upstream merges [gravity-zero/mkvgo#53](https://github.com/gravity-zero/mkvgo/pull/53).
 
 ```sh
 go build -o bin/syncmkv ./cmd/syncmkv

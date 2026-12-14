@@ -1,0 +1,35 @@
+name: winget package
+
+# Opens a pull request on microsoft/winget-pkgs for one release, from the owner's fork of winget-pkgs.
+# The release workflow calls it. Run it by hand to publish a release again.
+# It does nothing when the WINGET_TOKEN secret does not exist (a classic PAT with public_repo scope).
+# The package must already be in winget-pkgs.
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, for example v1.2.1
+        type: string
+        required: true
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+    steps:
+      - if: ${{ env.WINGET_TOKEN != '' }}
+        uses: vedantmgoyal9/winget-releaser@b7370d4d152efdce803a26cc6ca9eee58cb2ad54 # main 2026-10-07
+        with:
+          identifier: IDisposable.syncmkv
+          installers-regex: '_windows_(amd64|arm64)\.zip$'
+          release-tag: ${{ inputs.tag }}
+          token: ${{ env.WINGET_TOKEN }}

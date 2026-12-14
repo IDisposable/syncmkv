@@ -1,15 +1,21 @@
 name: Release
 
+# Builds and publishes a release for a "v*" tag.
+# A release that is not a prerelease then goes to each package channel.
+# Each channel is its own workflow, which you can also run by hand for a tag.
+
 on:
   push:
     tags: ['v*']
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -30,35 +36,6 @@ jobs:
           case "$VERSION" in *-*) prerelease=--prerelease ;; esac
           gh release create "$VERSION" bin/dist/* --title "$VERSION" --generate-notes --verify-tag $prerelease
 
-  # Writes the new formula to IDisposable/homebrew-tap.
-  # It runs only when the HOMEBREW_TAP_TOKEN secret exists
-  # (a fine-grained PAT with Contents read and write on homebrew-tap).
-  homebrew:
-    needs: release
-    if: ${{ !contains(github.ref_name, '-') }}
-    runs-on: ubuntu-latest
-    env:
-      HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
-      GH_TOKEN: ${{ github.token }}
-      VERSION: ${{ github.ref_name }}
-    steps:
-      - if: ${{ env.HOMEBREW_TAP_TOKEN != '' }}
-        uses: actions/checkout@v7
-      - if: ${{ env.HOMEBREW_TAP_TOKEN != '' }}
-        run: |
-          gh release download "$VERSION" -p checksums.txt -D bin/dist
-          make formula
-          git clone --depth 1 "https://x-access-token:${HOMEBREW_TAP_TOKEN}@github.com/IDisposable/homebrew-tap.git" bin/tap
-          mkdir -p bin/tap/Formula
-          cp bin/syncmkv.rb bin/tap/Formula/syncmkv.rb
-          cd bin/tap
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Formula/syncmkv.rb
-          git commit -m "syncmkv $VERSION"
-          git push
-
-  # See apt.yml.
   apt:
     needs: release
     if: ${{ !contains(github.ref_name, '-') }}
@@ -71,19 +48,18 @@ jobs:
       tag: ${{ github.ref_name }}
     secrets: inherit
 
-  # Opens a pull request on microsoft/winget-pkgs from the owner's fork of winget-pkgs.
-  # It runs only when the WINGET_TOKEN secret exists (a classic PAT with public_repo scope).
-  # The package must already be in winget-pkgs.
+  homebrew:
+    needs: release
+    if: ${{ !contains(github.ref_name, '-') }}
+    uses: ./.github/workflows/homebrew.yml
+    with:
+      tag: ${{ github.ref_name }}
+    secrets: inherit
+
   winget:
     needs: release
     if: ${{ !contains(github.ref_name, '-') }}
-    runs-on: ubuntu-latest
-    env:
-      WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
-    steps:
-      - if: ${{ env.WINGET_TOKEN != '' }}
-        uses: vedantmgoyal9/winget-releaser@b7370d4d152efdce803a26cc6ca9eee58cb2ad54 # main 2026-10-07
-        with:
-          identifier: IDisposable.syncmkv
-          installers-regex: '_windows_(amd64|arm64)\.zip$'
-          token: ${{ env.WINGET_TOKEN }}
+    uses: ./.github/workflows/winget.yml
+    with:
+      tag: ${{ github.ref_name }}
+    secrets: inherit

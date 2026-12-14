@@ -1,0 +1,55 @@
+name: Homebrew formula
+
+# Writes Formula/syncmkv.rb in IDisposable/homebrew-tap for one release. Other files in the tap do not change.
+# The release workflow calls it. Run it by hand to publish a release again.
+# It does nothing when the HOMEBREW_TAP_TOKEN secret does not exist
+# (a fine-grained PAT with Contents read and write on homebrew-tap).
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, for example v1.2.1
+        type: string
+        required: true
+
+jobs:
+  formula:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ inputs.tag }}
+    steps:
+      - if: ${{ env.HOMEBREW_TAP_TOKEN != '' }}
+        uses: actions/checkout@v7
+      - if: ${{ env.HOMEBREW_TAP_TOKEN != '' }}
+        run: |
+          gh release download "$VERSION" -p checksums.txt -D bin/dist
+          make formula
+          git clone --depth 1 "https://x-access-token:${HOMEBREW_TAP_TOKEN}@github.com/IDisposable/homebrew-tap.git" bin/tap
+          mkdir -p bin/tap/Formula
+          cp bin/syncmkv.rb bin/tap/Formula/syncmkv.rb
+          cd bin/tap
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Formula/syncmkv.rb
+          if git diff --cached --quiet; then
+            echo "Formula/syncmkv.rb is already at $VERSION"
+            exit 0
+          fi
+          git commit -m "syncmkv $VERSION"
+          # Another project can push to the tap at the same time. Rebase on its commit and push again.
+          for try in 1 2 3; do
+            git push && exit 0
+            sleep $((try * 5))
+            git pull --rebase
+          done
+          exit 1
