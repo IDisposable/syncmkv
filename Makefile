@@ -25,11 +25,12 @@ dist: $(addprefix dist-,$(PLATFORMS))
 
 cross-%:
 	CGO_ENABLED=0 GOOS=$(OS) GOARCH=$(ARCH) go build -trimpath -ldflags "$(LDFLAGS)" -o bin/$(PKG)/syncmkv$(EXE) ./cmd/syncmkv
-	cp README.md bin/$(PKG)/
+	cp README.md LICENSE bin/$(PKG)/
 
+# The files go at the archive root. The winget manifest uses the path syncmkv.exe in the zip.
 dist-%: cross-%
 	mkdir -p bin/dist
-	$(if $(filter windows,$(OS)),cd bin && zip -qr dist/$(PKG).zip $(PKG),tar -C bin -czf bin/dist/$(PKG).tar.gz $(PKG))
+	$(if $(filter windows,$(OS)),cd bin/$(PKG) && zip -q ../dist/$(PKG).zip syncmkv.exe README.md LICENSE,tar -C bin/$(PKG) -czf bin/dist/$(PKG).tar.gz syncmkv README.md LICENSE)
 
 clean:
 	rm -rf bin

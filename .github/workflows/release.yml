@@ -29,3 +29,20 @@ jobs:
           prerelease=""
           case "$VERSION" in *-*) prerelease=--prerelease ;; esac
           gh release create "$VERSION" bin/dist/* --title "$VERSION" --generate-notes --verify-tag $prerelease
+
+  # Opens a pull request on microsoft/winget-pkgs from the owner's fork of winget-pkgs.
+  # It runs only when the WINGET_TOKEN secret exists (a classic PAT with public_repo scope).
+  # The package must already be in winget-pkgs.
+  winget:
+    needs: release
+    if: ${{ !contains(github.ref_name, '-') }}
+    runs-on: ubuntu-latest
+    env:
+      WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+    steps:
+      - if: ${{ env.WINGET_TOKEN != '' }}
+        uses: vedantmgoyal9/winget-releaser@b7370d4d152efdce803a26cc6ca9eee58cb2ad54 # main 2026-10-07
+        with:
+          identifier: IDisposable.syncmkv
+          installers-regex: '_windows_(amd64|arm64)\.zip$'
+          token: ${{ env.WINGET_TOKEN }}

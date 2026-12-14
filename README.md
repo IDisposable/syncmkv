@@ -19,8 +19,14 @@ Without `-rewrite`, that file is skipped.
 
 ## Download
 
+On Windows, install with winget:
+
+```sh
+winget install IDisposable.syncmkv
+```
+
 The GitHub Releases page has builds for Linux, macOS, and Windows, on amd64 and arm64.
-Each archive contains the `syncmkv` program and this file.
+Each archive contains the `syncmkv` program, this file, and `LICENSE`.
 `checksums.txt` has the SHA-256 of each archive.
 
 ## Release
@@ -34,6 +40,10 @@ git push origin v1.0.0
 
 A tag with a hyphen, such as `v1.1.0-rc1`, makes a prerelease.
 `syncmkv -version` shows the tag of the build.
+
+For a release that is not a prerelease, the workflow also opens a pull request on [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) for the new version.
+This step needs the repository secret `WINGET_TOKEN`, a classic personal access token with `public_repo` scope, and a fork of winget-pkgs in the owner account.
+Without the secret, the step does nothing.
 
 ## Build
 
