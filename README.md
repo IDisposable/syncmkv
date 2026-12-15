@@ -116,12 +116,6 @@ gh workflow run winget.yml -R IDisposable/syncmkv -f tag=v1.2.1
 The program needs Go 1.27.1.
 It uses the `mkvgo` module to read and write Matroska files.
 
-The build uses a patched `mkvgo` from the fork [IDisposable/mkvgo](https://github.com/IDisposable/mkvgo).
-The patch keeps the target level (`TargetTypeValue`) of each tag when the program writes the tags again.
-Without it, a full rewrite of an episode loses the episode title and number.
-A `replace` directive in `go.mod` selects the fork.
-Remove the directive when upstream merges [gravity-zero/mkvgo#53](https://github.com/gravity-zero/mkvgo/pull/53).
-
 ```sh
 go build -o bin/syncmkv ./cmd/syncmkv
 ```
