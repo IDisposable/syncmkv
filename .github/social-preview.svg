@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d1117"/>
+      <stop offset="1" stop-color="#1b2230"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#f0883e"/>
+      <stop offset="1" stop-color="#db61a2"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="640" fill="url(#bg)"/>
+  <rect x="0" y="0" width="1280" height="8" fill="url(#accent)"/>
+
+  <!-- Mark: a film strip with a title bar -->
+  <g transform="translate(72 132)">
+    <rect width="88" height="88" rx="16" fill="#161b22" stroke="#30363d" stroke-width="2"/>
+    <g fill="#30363d">
+      <rect x="12" y="12" width="10" height="10" rx="2"/>
+      <rect x="12" y="30" width="10" height="10" rx="2"/>
+      <rect x="12" y="48" width="10" height="10" rx="2"/>
+      <rect x="12" y="66" width="10" height="10" rx="2"/>
+      <rect x="66" y="12" width="10" height="10" rx="2"/>
+      <rect x="66" y="30" width="10" height="10" rx="2"/>
+      <rect x="66" y="48" width="10" height="10" rx="2"/>
+      <rect x="66" y="66" width="10" height="10" rx="2"/>
+    </g>
+    <rect x="30" y="14" width="28" height="60" rx="4" fill="#0d1117"/>
+    <rect x="30" y="54" width="28" height="12" rx="3" fill="url(#accent)"/>
+  </g>
+
+  <text x="72" y="320" font-family="Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="104" font-weight="700" fill="#e6edf3" letter-spacing="-2">syncmkv</text>
+
+  <text font-family="Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="30" fill="#9198a1">
+    <tspan x="74" y="378">Sets the segment title inside MKV files</tspan>
+    <tspan x="74" y="418">from their tags or their file names.</tspan>
+  </text>
+
+  <!-- Install channels -->
+  <g font-family="Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="22" font-weight="600" fill="#e6edf3">
+    <rect x="74" y="472" width="112" height="44" rx="22" fill="#161b22" stroke="#30363d" stroke-width="2"/>
+    <text x="130" y="501" text-anchor="middle">winget</text>
+    <rect x="200" y="472" width="140" height="44" rx="22" fill="#161b22" stroke="#30363d" stroke-width="2"/>
+    <text x="270" y="501" text-anchor="middle">Homebrew</text>
+    <rect x="354" y="472" width="84" height="44" rx="22" fill="#161b22" stroke="#30363d" stroke-width="2"/>
+    <text x="396" y="501" text-anchor="middle">APT</text>
+  </g>
+
+  <text x="74" y="580" font-family="Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="22" fill="#6e7681">github.com/IDisposable/syncmkv</text>
+
+  <!-- Terminal -->
+  <g transform="translate(600 120)">
+    <rect width="616" height="400" rx="14" fill="#010409" stroke="#30363d" stroke-width="2"/>
+    <path d="M14 0h588a14 14 0 0 1 14 14v30H0V14A14 14 0 0 1 14 0z" fill="#161b22"/>
+    <circle cx="26" cy="22" r="7" fill="#ff5f57"/>
+    <circle cx="48" cy="22" r="7" fill="#febc2e"/>
+    <circle cx="70" cy="22" r="7" fill="#28c840"/>
+
+    <g font-family="Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace" font-size="19" xml:space="preserve">
+      <text x="24" y="86"><tspan fill="#3fb950">$</tspan><tspan fill="#e6edf3"> syncmkv -a ~/Videos</tspan></text>
+      <text x="24" y="124"><tspan fill="#3fb950">OK</tspan><tspan fill="#e6edf3"> Movies/A View to a Kill (1985).mkv</tspan></text>
+      <text x="24" y="152" fill="#9198a1">  old: <tspan fill="#ff7b72">"AVTAK_DISC1"</tspan></text>
+      <text x="24" y="180" fill="#9198a1">  new: <tspan fill="#79c0ff">"A View to a Kill"</tspan></text>
+      <text x="24" y="218"><tspan fill="#3fb950">OK</tspan><tspan fill="#e6edf3"> TV/Andromeda/Season 01/S01E01.mkv</tspan></text>
+      <text x="24" y="246" fill="#9198a1">  old: <tspan fill="#ff7b72">""</tspan></text>
+      <text x="24" y="274" fill="#9198a1">  new: <tspan fill="#79c0ff">"Under the Night (1)"</tspan></text>
+      <text x="24" y="312"><tspan fill="#d29922">SKIP</tspan><tspan fill="#e6edf3"> TV/Lost/Season 01/04.mkv</tspan></text>
+      <text x="24" y="340" fill="#9198a1">  episode title is missing</text>
+      <text x="24" y="378" fill="#e6edf3">change 2, same 0, skip 1, error 0</text>
+    </g>
+  </g>
+</svg>

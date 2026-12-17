@@ -18,6 +18,8 @@ on:
         type: string
         required: true
 
+permissions: {}
+
 jobs:
   build:
     runs-on: ubuntu-latest

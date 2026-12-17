@@ -8,6 +8,9 @@ The version numbers follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Each release has the build provenance bundle as `syncmkv_<version>.intoto.jsonl`.
+- CodeQL scans the Go code and the workflows.
+- Each workflow sets its token permissions at the top level.
 - CI runs only the fuzz seed inputs. The full fuzz run is a separate weekly workflow, which you can also run by hand.
 
 ## [1.3.3] - 2026-12-16

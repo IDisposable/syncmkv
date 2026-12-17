@@ -34,13 +34,19 @@ jobs:
           VERSION: ${{ github.ref_name }}
         run: make dist
       # Users verify a download with: gh attestation verify <file> -R IDisposable/syncmkv
+      # The bundle is also a release file, because OpenSSF Scorecard looks for *.intoto.jsonl there.
       - name: Build provenance
+        id: provenance
         uses: actions/attest-build-provenance@v4
         with:
           subject-path: |
             bin/dist/*.zip
             bin/dist/*.tar.gz
             bin/dist/*.deb
+      - env:
+          BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
+          VERSION: ${{ github.ref_name }}
+        run: cp "$BUNDLE" "bin/dist/syncmkv_${VERSION}.intoto.jsonl"
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
