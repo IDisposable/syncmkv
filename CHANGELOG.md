@@ -6,6 +6,13 @@ The version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-16
+
+### Added
+
+- `CHANGELOG.md` in the release archives, and `/usr/share/doc/syncmkv/changelog.gz` in the Debian packages.
+- The text of each GitHub release is the section of this file for its version.
+
 ## [1.3.0] - 2026-12-16
 
 ### Added
@@ -72,7 +79,8 @@ The version numbers follow [Semantic Versioning](https://semver.org/).
 
 - First release.
 
-[Unreleased]: https://github.com/IDisposable/syncmkv/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/IDisposable/syncmkv/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/IDisposable/syncmkv/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/IDisposable/syncmkv/compare/v1.2.3...v1.3.0
 [1.2.3]: https://github.com/IDisposable/syncmkv/compare/v1.2.2...v1.2.3
 [1.2.2]: https://github.com/IDisposable/syncmkv/compare/v1.2.1...v1.2.2
