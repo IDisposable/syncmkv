@@ -3,7 +3,7 @@ name: winget package
 # Opens a pull request on microsoft/winget-pkgs for one release, from the owner's fork of winget-pkgs.
 # The release workflow calls it. Run it by hand to publish a release again.
 # It does nothing when the WINGET_TOKEN secret does not exist (a classic PAT with public_repo scope).
-# The package must already be in winget-pkgs.
+# It does nothing when the package is not yet in winget-pkgs, because the action cannot add a new package.
 
 on:
   workflow_call:
@@ -25,8 +25,17 @@ jobs:
       contents: read
     env:
       WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - if: ${{ env.WINGET_TOKEN != '' }}
+      - id: check
+        if: ${{ env.WINGET_TOKEN != '' }}
+        run: |
+          if gh api repos/microsoft/winget-pkgs/contents/manifests/i/IDisposable/syncmkv --silent; then
+            echo "listed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::IDisposable.syncmkv is not in winget-pkgs yet. Nothing was submitted."
+          fi
+      - if: ${{ steps.check.outputs.listed == 'true' }}
         uses: vedantmgoyal9/winget-releaser@b7370d4d152efdce803a26cc6ca9eee58cb2ad54 # main 2026-10-07
         with:
           identifier: IDisposable.syncmkv
