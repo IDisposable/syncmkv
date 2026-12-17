@@ -6,6 +6,8 @@ The version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.3.3] - 2026-12-16
+
 ### Added
 
 - Status badges in `README.md` for CI, the release workflow, the latest release, downloads, winget, Homebrew, APT, the license, and the OpenSSF Scorecard.
@@ -103,7 +105,8 @@ The version numbers follow [Semantic Versioning](https://semver.org/).
 
 - First release.
 
-[Unreleased]: https://github.com/IDisposable/syncmkv/compare/v1.3.2...HEAD
+[Unreleased]: https://github.com/IDisposable/syncmkv/compare/v1.3.3...HEAD
+[1.3.3]: https://github.com/IDisposable/syncmkv/compare/v1.3.2...v1.3.3
 [1.3.2]: https://github.com/IDisposable/syncmkv/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/IDisposable/syncmkv/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/IDisposable/syncmkv/compare/v1.2.3...v1.3.0
