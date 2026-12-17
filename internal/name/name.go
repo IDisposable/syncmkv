@@ -5,7 +5,7 @@
 // A movie file has one group, and its TITLE is the movie title.
 // SHOW on that movie group is the same title. It does not make the file a series.
 // A group with SHOW the same as TITLE and a season or episode number can be a movie
-// or an episode. It is an episode unless the caller asks for a movie.
+// or an episode. Kind lets the caller say which.
 package name
 
 import (
@@ -18,8 +18,18 @@ import (
 )
 
 // Group is one Matroska tag target and the names stored on it.
+// Level 0 is not given, which is level 50.
 type Group struct {
+	Level uint64
 	Items []Item
+}
+
+func (g Group) low() bool {
+	return g.Level <= 50
+}
+
+func (g Group) high() bool {
+	return g.Level >= 70
 }
 
 // Item is one tag name and its text.
@@ -40,6 +50,33 @@ type Fields struct {
 	MovieTitle   string
 	SeriesHint   bool
 	ShowIsTitle  bool
+	TitleIsShow  bool
+	KeepTitle    bool
+	ContentType  string
+}
+
+// Kind is what the caller knows about every file. KindAuto decides from the tags and the path.
+type Kind int
+
+const (
+	KindAuto Kind = iota
+	KindMovie
+	KindEpisode
+)
+
+const (
+	ContentMovie   = "Movie"
+	ContentEpisode = "TV Show"
+)
+
+func KindOf(contentType string) Kind {
+	switch {
+	case strings.EqualFold(strings.TrimSpace(contentType), ContentMovie):
+		return KindMovie
+	case strings.EqualFold(strings.TrimSpace(contentType), ContentEpisode):
+		return KindEpisode
+	}
+	return KindAuto
 }
 
 var (
@@ -84,18 +121,24 @@ var genericDir = map[string]bool{
 }
 
 // FromGroups reads the movie or episode identity from Matroska tag groups.
-// showIsMovie interprets a group having SHOW with the same TITLE as a movie, and ignores its
-// SHOW, season and episode number. Some MP4 converters write such a group for a movie.
-func FromGroups(groups []Group, showIsMovie bool) Fields {
+func FromGroups(groups []Group, kind Kind) Fields {
 	var f Fields
-	var show, bareTitle, movieTitle, episodeTitle string
+	var show, bareTitle, movieTitle, episodeTitle, highTitle string
+	var lowTitles []string
+	bares, bareLow := 0, false
 	for _, g := range groups {
-		titles, parts, groupShow, seasonN, seasonOK, episodeN, episodeOK := flatten(g)
+		titles, parts, groupShow, seasonN, seasonOK, episodeN, episodeOK, contentType := flatten(g)
+		if f.ContentType == "" {
+			f.ContentType = contentType
+		}
+		if g.low() {
+			lowTitles = append(lowTitles, titles...)
+		}
+		if g.high() && highTitle == "" && len(titles) > 0 {
+			highTitle = titles[0]
+		}
 		if (seasonOK || episodeOK) && groupShow != "" && slices.ContainsFunc(titles, func(t string) bool { return strings.EqualFold(t, groupShow) }) {
 			f.ShowIsTitle = true
-			if showIsMovie {
-				groupShow, seasonOK, episodeOK = "", false, false
-			}
 		}
 		if seasonOK {
 			f.SeriesHint = true
@@ -119,8 +162,9 @@ func FromGroups(groups []Group, showIsMovie bool) Fields {
 		}
 		detail := len(parts) > 0 || seasonOK || episodeOK || groupShow != ""
 		if len(titles) > 0 && !detail {
+			bares++
 			if bareTitle == "" {
-				bareTitle = titles[0]
+				bareTitle, bareLow = titles[0], g.low()
 			}
 		}
 		if len(titles) > 0 && detail {
@@ -135,6 +179,20 @@ func FromGroups(groups []Group, showIsMovie bool) Fields {
 			}
 		}
 	}
+	switch kind {
+	case KindMovie:
+		// A collection title is above the movie level.
+		title := movieTitle
+		if len(lowTitles) > 0 {
+			title = lowTitles[0]
+		}
+		if title == "" {
+			title = bareTitle
+		}
+		return Fields{MovieTitle: title, ShowIsTitle: f.ShowIsTitle, ContentType: f.ContentType}
+	case KindEpisode:
+		return episodeFields(f, show, bareTitle, episodeTitle, highTitle, lowTitles, bares == 1 && bareLow)
+	}
 	if bareTitle != "" && f.SeriesHint {
 		f.Series = bareTitle
 	}
@@ -143,6 +201,7 @@ func FromGroups(groups []Group, showIsMovie bool) Fields {
 	}
 	if f.SeriesHint {
 		f.EpisodeTitle = episodeTitle
+		f.TitleIsShow = sameTitle(f.EpisodeTitle, f.Series)
 		if strings.EqualFold(strings.TrimSpace(f.EpisodeTitle), f.Series) {
 			f.EpisodeTitle = ""
 		}
@@ -156,7 +215,63 @@ func FromGroups(groups []Group, showIsMovie bool) Fields {
 	return f
 }
 
-func flatten(g Group) (titles []string, parts []int, show string, seasonN int, seasonOK bool, episodeN int, episodeOK bool) {
+// loneLow: the only title with no season or episode data is at the episode level,
+// so it is the episode title, not the show name.
+func episodeFields(f Fields, show, bareTitle, episodeTitle, highTitle string, lowTitles []string, loneLow bool) Fields {
+	series := highTitle
+	if series == "" {
+		if loneLow && episodeTitle == "" {
+			episodeTitle = bareTitle
+		} else {
+			series = bareTitle
+		}
+	}
+	if series == "" {
+		series = show
+	}
+	if episodeTitle == "" {
+		for _, t := range lowTitles {
+			if !strings.EqualFold(t, series) {
+				episodeTitle = t
+				break
+			}
+		}
+	}
+	f.Series, f.EpisodeTitle, f.KeepTitle = series, episodeTitle, true
+	f.TitleIsShow = sameTitle(episodeTitle, series)
+	f.SeriesHint = f.Series != "" || f.EpisodeTitle != "" || f.SeasonSet || f.EpisodeSet
+	return f
+}
+
+// MovieFromPath is FromPath with no season or episode number.
+func MovieFromPath(path string) Fields {
+	base := filepath.Base(path)
+	stem := normalize(strings.TrimSuffix(base, filepath.Ext(base)))
+	_, _, _, folder := fromDirs(path)
+	return movieFromStem(stem, folder)
+}
+
+func movieFromStem(stem, folder string) Fields {
+	title := cleanRelease(stem)
+	if title == "" || genericName(title) {
+		title = folder
+	}
+	return Fields{MovieTitle: withoutYear(title)}
+}
+
+// Assume makes merged fields an episode when kind is KindEpisode.
+func Assume(f Fields, kind Kind) Fields {
+	if kind != KindEpisode {
+		return f
+	}
+	if !f.SeriesHint {
+		f = Fields{SeriesHint: true, EpisodeTitle: f.MovieTitle, ContentType: f.ContentType}
+	}
+	f.KeepTitle = true
+	return f
+}
+
+func flatten(g Group) (titles []string, parts []int, show string, seasonN int, seasonOK bool, episodeN int, episodeOK bool, contentType string) {
 	var walk func(items []Item)
 	walk = func(items []Item) {
 		for _, it := range items {
@@ -183,11 +298,15 @@ func flatten(g Group) (titles []string, parts []int, show string, seasonN int, s
 				if n, ok := atoi(val); ok {
 					parts = append(parts, n)
 				}
+			case "CONTENT_TYPE":
+				if contentType == "" {
+					contentType = val
+				}
 			}
 		}
 	}
 	walk(g.Items)
-	return titles, parts, show, seasonN, seasonOK, episodeN, episodeOK
+	return titles, parts, show, seasonN, seasonOK, episodeN, episodeOK, contentType
 }
 
 // FromPath reads the movie or episode identity from a directory and a file name.
@@ -218,12 +337,7 @@ func FromPath(path string) Fields {
 		f.EpisodeTitle = cleanRelease(trimSep(f.EpisodeTitle))
 		return f
 	}
-	title := cleanRelease(stem)
-	if title == "" || genericName(title) {
-		title = folder
-	}
-	f.MovieTitle = withoutYear(title)
-	return f
+	return movieFromStem(stem, folder)
 }
 
 // Merge keeps tag values and fills empty fields from the path.
@@ -271,7 +385,7 @@ func Desired(f Fields, withSeries bool) (title, kind, reason string, ok bool) {
 			}
 			title = series + " - " + code
 			ep := withoutYear(f.EpisodeTitle)
-			if ep != "" && !strings.EqualFold(ep, series) {
+			if ep != "" && (f.KeepTitle || !strings.EqualFold(ep, series)) {
 				title += " - " + ep
 			}
 			return title, "series", "", true
@@ -449,6 +563,11 @@ func withoutYear(s string) string {
 		return s
 	}
 	return next
+}
+
+func sameTitle(episode, series string) bool {
+	ep := withoutYear(episode)
+	return ep != "" && strings.EqualFold(ep, withoutYear(series))
 }
 
 func trimSep(s string) string {

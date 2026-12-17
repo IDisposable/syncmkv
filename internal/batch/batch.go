@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 
@@ -33,25 +34,40 @@ type Result struct {
 	Kind   string
 	Action string
 	Reason string
-	Note   string
+	Notes  []string
+	Mark   string
 }
 
 // fileOpts controls a write. Rewrite allows a full file copy when the new
 // title does not fit in the header. It is off unless the user passes -rewrite.
 // series selects "Series - S01E01 - Title". It is off unless the user passes -series.
-// showIsMovie interprets a tag group having SHOW with the same TITLE as a movie. It is off
-// unless the user passes -show-title-is-movie.
 type fileOpts struct {
-	apply       bool
-	rewrite     bool
-	series      bool
-	showIsMovie bool
+	apply   bool
+	rewrite bool
+	series  bool
+	kind    name.Kind
+	mark    bool
 }
 
 const (
-	noteShowIsTitle = "SHOW is the same as TITLE, so this could be a movie. Pass -m (-show-title-is-movie) to use TITLE as a movie title."
-	noteShowIsMovie = "SHOW is the same as TITLE. -m (-show-title-is-movie) interprets it as a movie. Make sure that this is not an episode."
+	optMovie   = "-m (-show-title-is-movie)"
+	optEpisode = "-e (-show-title-is-episode)"
+
+	noteShowIsTitle = "SHOW is the same as TITLE, so this could be a movie or an episode. Pass " + optMovie + " if all files are movies, or " + optEpisode + " if all files are episodes."
+	noteTitleIsShow = "The episode title is the same as the show name, so it is left out. Pass " + optEpisode + " to keep it."
+	noteMadeMovie   = "%s makes this file a movie. Without it, the file is an episode. Make sure that it is a movie."
+	noteMadeEpisode = "%s makes this file an episode. Without it, the file is a movie. Make sure that it is an episode."
+	noteTitleKept   = "The episode title is the same as the show name. %s keeps it."
+	noteOverride    = "CONTENT_TYPE is %q. %s overrides it."
+	noteMarkKept    = "CONTENT_TYPE is %q, so -mark does not change it."
 )
+
+func contentFor(kind name.Kind) (value, targetType string) {
+	if kind == name.KindMovie {
+		return name.ContentMovie, "MOVIE"
+	}
+	return name.ContentEpisode, "EPISODE"
+}
 
 // File reads one MKV file and sets the segment title when apply is true.
 func File(ctx context.Context, path string, opt fileOpts) (Result, error) {
@@ -59,38 +75,89 @@ func File(ctx context.Context, path string, opt fileOpts) (Result, error) {
 	if err != nil {
 		return Result{Path: path, Action: ActError}, err
 	}
-	tags := name.FromGroups(groupsOf(c.Tags), opt.showIsMovie)
-	title, kind, reason, ok := name.Desired(name.Merge(tags, name.FromPath(path)), opt.series)
-	res := Result{Path: path, Old: c.Info.Title, New: title, Kind: kind}
-	if tags.ShowIsTitle {
-		res.Note = noteShowIsTitle
-		if opt.showIsMovie {
-			res.Note = noteShowIsMovie
+	groups := groupsOf(c.Tags)
+	auto := name.FromGroups(groups, name.KindAuto)
+	tagKind := name.KindOf(auto.ContentType)
+	kind, source := opt.kind, optMovie
+	if kind == name.KindEpisode {
+		source = optEpisode
+	}
+	fromTag := kind == name.KindAuto && tagKind != name.KindAuto
+	if fromTag {
+		kind, source = tagKind, fmt.Sprintf("CONTENT_TYPE %q", auto.ContentType)
+	}
+	tags := name.FromGroups(groups, kind)
+	fields := func(p string) name.Fields {
+		pf := name.FromPath(p)
+		if kind == name.KindMovie {
+			pf = name.MovieFromPath(p)
 		}
+		return name.Assume(name.Merge(tags, pf), kind)
+	}
+
+	title, k, reason, ok := name.Desired(fields(path), opt.series)
+	res := Result{Path: path, Old: c.Info.Title, New: title, Kind: k}
+	_, autoKind, _, _ := name.Desired(name.Merge(auto, name.FromPath(path)), opt.series)
+	switch kind {
+	case name.KindAuto:
+		if tags.ShowIsTitle {
+			res.Notes = append(res.Notes, noteShowIsTitle)
+		} else if tags.TitleIsShow {
+			res.Notes = append(res.Notes, noteTitleIsShow)
+		}
+	case name.KindMovie:
+		if autoKind == "series" {
+			res.Notes = append(res.Notes, fmt.Sprintf(noteMadeMovie, source))
+		}
+	case name.KindEpisode:
+		if autoKind == "movie" {
+			res.Notes = append(res.Notes, fmt.Sprintf(noteMadeEpisode, source))
+		}
+		if tags.TitleIsShow {
+			res.Notes = append(res.Notes, fmt.Sprintf(noteTitleKept, source))
+		}
+	}
+	if opt.kind != name.KindAuto && tagKind != name.KindAuto && tagKind != opt.kind {
+		res.Notes = append(res.Notes, fmt.Sprintf(noteOverride, auto.ContentType, source))
 	}
 	if !ok {
 		res.Action = ActSkip
 		res.Reason = reason
 		return res, nil
 	}
+	if opt.mark {
+		value, _ := contentFor(opt.kind)
+		switch {
+		case auto.ContentType == "":
+			res.Mark = value
+		case !strings.EqualFold(auto.ContentType, value):
+			res.Notes = append(res.Notes, fmt.Sprintf(noteMarkKept, auto.ContentType))
+		}
+	}
 	// A "_" in the path can stand for a character that a file name cannot hold.
-	wild, _, _, wildOK := name.Desired(name.Merge(tags, name.FromPath(name.WildPath(path))), opt.series)
-	if c.Info.Title == title || (wildOK && name.Same(c.Info.Title, wild)) {
+	wild, _, _, wildOK := name.Desired(fields(name.WildPath(path)), opt.series)
+	if res.Mark == "" && (c.Info.Title == title || (wildOK && name.Same(c.Info.Title, wild))) {
 		res.Action = ActSame
+		if fromTag {
+			// A kind that CONTENT_TYPE gives was trusted when the tag was written.
+			res.Notes = nil
+		}
 		return res, nil
 	}
 	res.Action = ActChange
 	if !opt.apply {
 		return res, nil
 	}
-	err = matroska.EditInPlace(ctx, path, editor(c, title))
+	e := edit{title: title, mark: res.Mark}
+	_, e.targetType = contentFor(opt.kind)
+	err = matroska.EditInPlace(ctx, path, editor(c, e))
 	if needsFullRewrite(err) {
 		if !opt.rewrite {
 			res.Action = ActSkip
 			res.Reason = "needs a full rewrite; pass -rewrite"
 			return res, nil
 		}
-		err = rewrite(ctx, path, c, title)
+		err = rewrite(ctx, path, c, e)
 		res.Reason = "full rewrite"
 	}
 	if err != nil {
@@ -103,9 +170,23 @@ func File(ctx context.Context, path string, opt fileOpts) (Result, error) {
 func groupsOf(tags []matroska.Tag) []name.Group {
 	out := make([]name.Group, 0, len(tags))
 	for _, t := range tags {
-		out = append(out, name.Group{Items: itemsOf(t.SimpleTags)})
+		out = append(out, name.Group{Level: t.TargetTypeValue, Items: itemsOf(t.SimpleTags)})
 	}
 	return out
+}
+
+// withContentType adds CONTENT_TYPE to a copy of tags, at the movie or episode level.
+func withContentType(tags []matroska.Tag, value, targetType string) []matroska.Tag {
+	add := matroska.SimpleTag{Name: "CONTENT_TYPE", Value: value}
+	out := slices.Clone(tags)
+	for i := range out {
+		t := &out[i]
+		if t.FileLevel() && (t.TargetTypeValue == 0 || t.TargetTypeValue == 50) {
+			t.SimpleTags = append(slices.Clone(t.SimpleTags), add)
+			return out
+		}
+	}
+	return append(out, matroska.Tag{TargetTypeValue: 50, TargetType: targetType, SimpleTags: []matroska.SimpleTag{add}})
 }
 
 func itemsOf(tags []matroska.SimpleTag) []name.Item {
@@ -123,23 +204,30 @@ func needsFullRewrite(err error) bool {
 	return err != nil && errors.Is(err, matroska.ErrNoRoomInPlace)
 }
 
+type edit struct {
+	title, mark, targetType string
+}
+
 // editor sets the title and re-applies tags and chapters. The edit calls
 // do not read tags, so without this they are dropped on write.
-func editor(src *matroska.Container, title string) func(*matroska.Container) {
-	return func(edit *matroska.Container) {
-		edit.Info.Title = title
-		if len(edit.Tags) == 0 {
-			edit.Tags = src.Tags
+func editor(src *matroska.Container, e edit) func(*matroska.Container) {
+	return func(c *matroska.Container) {
+		c.Info.Title = e.title
+		if len(c.Tags) == 0 {
+			c.Tags = src.Tags
 		}
-		if len(edit.Chapters) == 0 {
-			edit.Chapters = src.Chapters
+		if e.mark != "" {
+			c.Tags = withContentType(c.Tags, e.mark, e.targetType)
+		}
+		if len(c.Chapters) == 0 {
+			c.Chapters = src.Chapters
 		}
 	}
 }
 
-func rewrite(ctx context.Context, path string, src *matroska.Container, title string) error {
+func rewrite(ctx context.Context, path string, src *matroska.Container, e edit) error {
 	tmp := path + ".syncmkv.tmp"
-	err := matroska.EditMetadata(ctx, path, tmp, editor(src, title))
+	err := matroska.EditMetadata(ctx, path, tmp, editor(src, e))
 	if err != nil {
 		os.Remove(tmp)
 		return err
@@ -179,6 +267,8 @@ func Run(args []string, stdout, stderr io.Writer) int {
 	rewrite := false
 	series := false
 	showIsMovie := false
+	showIsEpisode := false
+	mark := false
 	recurse := true
 	verbose := false
 	var paths []string
@@ -198,6 +288,10 @@ func Run(args []string, stdout, stderr io.Writer) int {
 			series = true
 		case "m", "show-title-is-movie":
 			showIsMovie = true
+		case "e", "show-title-is-episode":
+			showIsEpisode = true
+		case "t", "mark":
+			mark = true
 		case "recurse", "recurse=true":
 			recurse = true
 		case "n", "recurse=false":
@@ -215,6 +309,20 @@ func Run(args []string, stdout, stderr io.Writer) int {
 			return 2
 		}
 	}
+	kind := name.KindAuto
+	switch {
+	case showIsMovie && showIsEpisode:
+		fmt.Fprintf(stderr, "pass -show-title-is-movie or -show-title-is-episode, not both\n")
+		return 2
+	case showIsMovie:
+		kind = name.KindMovie
+	case showIsEpisode:
+		kind = name.KindEpisode
+	}
+	if mark && kind == name.KindAuto {
+		fmt.Fprintf(stderr, "-mark needs -show-title-is-movie or -show-title-is-episode\n")
+		return 2
+	}
 	if len(paths) == 0 {
 		paths = []string{"."}
 	}
@@ -227,7 +335,7 @@ func Run(args []string, stdout, stderr io.Writer) int {
 	ctx := context.Background()
 	var change, same, skip, failed int
 	for _, path := range files {
-		res, err := File(ctx, path, fileOpts{apply: apply, rewrite: rewrite, series: series, showIsMovie: showIsMovie})
+		res, err := File(ctx, path, fileOpts{apply: apply, rewrite: rewrite, series: series, kind: kind, mark: mark})
 		switch res.Action {
 		case ActChange:
 			change++
@@ -236,13 +344,16 @@ func Run(args []string, stdout, stderr io.Writer) int {
 				word = "OK"
 			}
 			fmt.Fprintf(stdout, "%s %s\n  old: %q\n  new: %q\n", word, res.Path, res.Old, res.New)
+			if res.Mark != "" {
+				fmt.Fprintf(stdout, "  add tag: CONTENT_TYPE = %q\n", res.Mark)
+			}
 			if res.Reason != "" {
 				fmt.Fprintf(stdout, "  %s\n", res.Reason)
 			}
 			printNote(stdout, res)
 		case ActSame:
 			same++
-			if verbose || res.Note != "" {
+			if verbose || len(res.Notes) > 0 {
 				fmt.Fprintf(stdout, "SAME %s\n  %q\n", res.Path, res.Old)
 				printNote(stdout, res)
 			}
@@ -264,8 +375,8 @@ func Run(args []string, stdout, stderr io.Writer) int {
 }
 
 func printNote(w io.Writer, res Result) {
-	if res.Note != "" {
-		fmt.Fprintf(w, "  note: %s\n", res.Note)
+	for _, n := range res.Notes {
+		fmt.Fprintf(w, "  note: %s\n", n)
 	}
 }
 
@@ -410,18 +521,30 @@ In zsh, quote a file pattern. An unquoted *.mkv stops in zsh when this directory
   syncmkv .
 
 Options:
-  -a, -apply                write the new title
-  -s, -series               set a TV title to "Series - S01E01 - Title"
-  -r, -rewrite              allow a full file copy when the title does not fit in the header
-  -m, -show-title-is-movie  interpret a tag group having SHOW with the same TITLE as a movie
-  -n, -recurse=false        do not process subdirectories
-  -v, -verbose              show files that already have the correct title
-  -V, -version              show the program version
-  -h, -help                 show this help
+  -a, -apply                  write the new title
+  -s, -series                 set a TV title to "Series - S01E01 - Title"
+  -r, -rewrite                allow a full file copy when the title does not fit in the header
+  -m, -show-title-is-movie    interpret every file as a movie
+  -e, -show-title-is-episode  interpret every file as an episode
+  -t, -mark                   add CONTENT_TYPE "Movie" (-m) or "TV Show" (-e) to a file that has none
+  -n, -recurse=false          do not process subdirectories
+  -v, -verbose                show files that already have the correct title
+  -V, -version                show the program version
+  -h, -help                   show this help
 
 A long option can also start with two dashes, such as --apply.
 Give each short option separately: -a -s, not -as.
+Give -m or -e, not both. -mark needs one of them.
+
+-m ignores the show, season and episode tags, and reads the path as a movie.
+-e lets the path give the season and episode numbers, and keeps an episode
+title that is the same as the show name.
+Without -m or -e, CONTENT_TYPE "Movie" or "TV Show" in the file does the same.
+-mark never changes or removes a tag.
 
 A note shows on each file where SHOW is the same as TITLE and a season or
 episode number is set. Such a file can be a movie or an episode.
+A note shows on each episode whose title is the same as the show name.
+Without -e, that episode title is left out.
+A note shows on each file that -m or -e makes a different kind.
 `

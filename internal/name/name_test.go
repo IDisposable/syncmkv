@@ -26,7 +26,7 @@ func TestWildTitle(t *testing.T) {
 }
 
 func fromGroups(groups []Group) Fields {
-	return FromGroups(groups, false)
+	return FromGroups(groups, KindAuto)
 }
 
 func TestMovieTitle(t *testing.T) {
@@ -63,28 +63,122 @@ func TestShowIsTitleWithNumbers(t *testing.T) {
 	}}
 	path := FromPath("/movies/Horror/Cell (2016).mkv")
 
-	// Without the option, the group is an episode and the result does not change.
-	f := FromGroups(groups, false)
-	if !f.ShowIsTitle {
-		t.Fatal("ShowIsTitle is not set")
+	// Auto: the group is an episode, and the episode title that is the same as the show is left out.
+	f := FromGroups(groups, KindAuto)
+	if !f.ShowIsTitle || !f.TitleIsShow {
+		t.Fatalf("showIsTitle=%v titleIsShow=%v", f.ShowIsTitle, f.TitleIsShow)
 	}
 	got := Merge(f, path)
 	if _, kind, reason, ok := Desired(got, false); ok || kind != "series" || reason != "episode title is missing" {
-		t.Fatalf("episode: %s %q ok=%v", kind, reason, ok)
+		t.Fatalf("auto: %s %q ok=%v", kind, reason, ok)
 	}
 	if title, _, _, ok := Desired(got, true); !ok || title != "Cell - S01E101" {
-		t.Fatalf("episode with -series: %q ok=%v", title, ok)
+		t.Fatalf("auto with -series: %q ok=%v", title, ok)
 	}
 
-	// With the option, the group is a movie.
-	f = FromGroups(groups, true)
+	// Movie: the group is a movie.
+	f = FromGroups(groups, KindMovie)
 	if !f.ShowIsTitle {
-		t.Fatal("ShowIsTitle is not set with the option")
+		t.Fatal("movie: ShowIsTitle is not set")
 	}
 	got = Merge(f, path)
 	for _, series := range []bool{false, true} {
 		if title, kind, _, ok := Desired(got, series); !ok || kind != "movie" || title != "Cell" {
 			t.Fatalf("movie series=%v: %q %s ok=%v", series, title, kind, ok)
+		}
+	}
+
+	// Episode: the group is an episode, and its title is kept.
+	f = FromGroups(groups, KindEpisode)
+	if !f.ShowIsTitle {
+		t.Fatal("episode: ShowIsTitle is not set")
+	}
+	got = Merge(f, path)
+	if title, kind, _, ok := Desired(got, false); !ok || kind != "series" || title != "Cell" {
+		t.Fatalf("episode: %q %s ok=%v", title, kind, ok)
+	}
+	if title, _, _, ok := Desired(got, true); !ok || title != "Cell - S01E101 - Cell" {
+		t.Fatalf("episode with -series: %q ok=%v", title, ok)
+	}
+}
+
+func TestEpisodeTitleIsShow(t *testing.T) {
+	groups := []Group{
+		{Items: []Item{{Name: "TITLE", Value: "Lost"}}},
+		{Items: []Item{
+			{Name: "SEASON_NUMBER", Value: "1"},
+			{Name: "EPISODE_ID", Value: "4"},
+			{Name: "TITLE", Value: "Lost"},
+		}},
+	}
+	f := FromGroups(groups, KindAuto)
+	if f.ShowIsTitle || !f.TitleIsShow {
+		t.Fatalf("auto: showIsTitle=%v titleIsShow=%v", f.ShowIsTitle, f.TitleIsShow)
+	}
+	if title, _, _, ok := Desired(f, true); !ok || title != "Lost - S01E04" {
+		t.Fatalf("auto: %q ok=%v", title, ok)
+	}
+	// A trusted movie ignores the season and episode numbers.
+	if m := FromGroups(groups, KindMovie); m.SeriesHint || m.MovieTitle != "Lost" {
+		t.Fatalf("movie: %+v", m)
+	}
+	f = FromGroups(groups, KindEpisode)
+	if title, _, _, ok := Desired(f, true); !ok || title != "Lost - S01E04 - Lost" {
+		t.Fatalf("episode: %q ok=%v", title, ok)
+	}
+	if title, _, _, ok := Desired(f, false); !ok || title != "Lost" {
+		t.Fatalf("episode title only: %q ok=%v", title, ok)
+	}
+}
+
+func TestMovieUsesTheMovieLevel(t *testing.T) {
+	groups := []Group{
+		{Level: 70, Items: []Item{{Name: "TITLE", Value: "Highlander Collection"}}},
+		{Level: 50, Items: []Item{{Name: "TITLE", Value: "Highlander: The Source"}}},
+		{Items: []Item{{Name: "PART_NUMBER", Value: "5"}}},
+	}
+	if auto := FromGroups(groups, KindAuto); !auto.SeriesHint {
+		t.Fatalf("auto is not a series: %+v", auto)
+	}
+	f := FromGroups(groups, KindMovie)
+	title, kind, _, ok := Desired(Merge(f, MovieFromPath("/movies/Highlander - The Source (2007).mkv")), true)
+	if !ok || kind != "movie" || title != "Highlander: The Source" {
+		t.Fatalf("got %q %s ok=%v", title, kind, ok)
+	}
+}
+
+func TestEpisodeTakesNumbersFromThePath(t *testing.T) {
+	// One title at the default level is the episode title. The path gives the show and the numbers.
+	groups := []Group{{Items: []Item{{Name: "TITLE", Value: "Pilot"}}}}
+	path := FromPath("/tv/The Show/Season 01/S01E01.mkv")
+	if title, kind, _, ok := Desired(Merge(FromGroups(groups, KindAuto), path), true); !ok || kind != "movie" || title != "Pilot" {
+		t.Fatalf("auto: %q %s ok=%v", title, kind, ok)
+	}
+	got := Assume(Merge(FromGroups(groups, KindEpisode), path), KindEpisode)
+	if title, kind, _, ok := Desired(got, true); !ok || kind != "series" || title != "The Show - S01E01 - Pilot" {
+		t.Fatalf("episode: %q %s ok=%v", title, kind, ok)
+	}
+	// No tags and a movie-like path: the name is the episode title.
+	got = Assume(Merge(FromGroups(nil, KindEpisode), FromPath("/tv/Pilot.mkv")), KindEpisode)
+	if title, kind, _, ok := Desired(got, false); !ok || kind != "series" || title != "Pilot" {
+		t.Fatalf("no tags: %q %s ok=%v", title, kind, ok)
+	}
+}
+
+func TestMovieFromPathIgnoresSeries(t *testing.T) {
+	p := "/movies/Season 1/Movie 2x01.mkv"
+	if f := FromPath(p); !f.SeriesHint {
+		t.Fatalf("FromPath: %+v", f)
+	}
+	if f := MovieFromPath(p); f.SeriesHint || f.MovieTitle != "Movie 2x01" {
+		t.Fatalf("MovieFromPath: %+v", f)
+	}
+}
+
+func TestKindOf(t *testing.T) {
+	for v, want := range map[string]Kind{"Movie": KindMovie, " movie ": KindMovie, "TV Show": KindEpisode, "tv show": KindEpisode, "Documentary": KindAuto, "": KindAuto} {
+		if got := KindOf(v); got != want {
+			t.Errorf("KindOf(%q) = %d, want %d", v, got, want)
 		}
 	}
 }

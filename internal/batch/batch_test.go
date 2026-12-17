@@ -3,9 +3,12 @@ package batch
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"syncmkv/internal/name"
 )
 
 func TestRewriteFlag(t *testing.T) {
@@ -37,9 +40,43 @@ func TestShortOptions(t *testing.T) {
 			t.Fatalf("%v: code %d out %q", args, code, out.String())
 		}
 	}
-	var out, errb bytes.Buffer
-	if code := Run([]string{"-as", dir}, &out, &errb); code != 2 {
-		t.Fatalf("-as: code %d", code)
+	for _, args := range [][]string{{"-e", dir}, {"--show-title-is-episode", dir}} {
+		var out, errb bytes.Buffer
+		if code := Run(args, &out, &errb); code != 0 {
+			t.Fatalf("%v: code %d %s", args, code, errb.String())
+		}
+	}
+	for _, args := range [][]string{{"-t", "-m", dir}, {"--mark", "--show-title-is-episode", dir}} {
+		var out, errb bytes.Buffer
+		if code := Run(args, &out, &errb); code != 0 {
+			t.Fatalf("%v: code %d %s", args, code, errb.String())
+		}
+	}
+	for _, args := range [][]string{{"-as", dir}, {"-m", "-e", dir}, {"-t", dir}} {
+		var out, errb bytes.Buffer
+		if code := Run(args, &out, &errb); code != 2 {
+			t.Fatalf("%v: code %d", args, code)
+		}
+	}
+}
+
+// TestTrustedKindNotes: -m on an episode makes it a movie, with a note that says so.
+func TestTrustedKindNotes(t *testing.T) {
+	path := copyFixture(t, "episode.mkv")
+	auto, err := File(context.Background(), path, fileOpts{})
+	if err != nil || auto.Kind != "series" || len(auto.Notes) != 0 {
+		t.Fatalf("auto: %+v %v", auto, err)
+	}
+	movie, err := File(context.Background(), path, fileOpts{kind: name.KindMovie})
+	if err != nil || movie.Kind != "movie" || movie.New != "Under the Night" {
+		t.Fatalf("movie: %+v %v", movie, err)
+	}
+	if want := fmt.Sprintf(noteMadeMovie, optMovie); len(movie.Notes) != 1 || movie.Notes[0] != want {
+		t.Fatalf("movie notes %q", movie.Notes)
+	}
+	episode, err := File(context.Background(), path, fileOpts{kind: name.KindEpisode})
+	if err != nil || episode.Kind != "series" || len(episode.Notes) != 0 {
+		t.Fatalf("episode: %+v %v", episode, err)
 	}
 }
 

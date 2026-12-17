@@ -152,6 +152,7 @@ No path means the current directory.
 | `-s` | `-series` | Set a TV title to `Series - S01E01 - Title` |
 | `-r` | `-rewrite` | Allow a full file copy when the title does not fit in the header |
 | `-m` | `-show-title-is-movie` | Interpret a tag group having SHOW with the same TITLE as a movie |
+| `-e` | `-show-title-is-episode` | Interpret a tag group having SHOW with the same TITLE as an episode, and keep an episode title that is the same as the show name |
 | `-n` | `-recurse=false` | Do not process subdirectories |
 | `-v` | `-verbose` | Show files that already have the correct title |
 | `-V` | `-version` | Show the program version |
@@ -159,6 +160,8 @@ No path means the current directory.
 
 A long option can also start with two dashes, such as `--apply`.
 Give each short option separately: `-a -s`, not `-as`.
+Give `-m` or `-e`, not both.
+Use `-m` in a folder that holds only movies, and `-e` in a folder that holds only shows.
 
 ## Title text
 
@@ -171,7 +174,8 @@ TV episode: `Under the Night (1)`
 
 With `-series`: `Andromeda - S01E01 - Under the Night (1)`
 
-An episode title that is the same as the show name is left out.
+An episode title that is the same as the show name is left out, and a note shows on the file.
+Pass `-e` (`-show-title-is-episode`) to keep it: `Lost - S01E04 - Lost`.
 
 ## Tags
 
@@ -186,4 +190,5 @@ Some MP4 converters also write a season and an episode number on a movie, for ex
 An episode whose title is the same as its show has those same tags.
 The program interprets such a group as an episode, and shows a note on the file.
 Pass `-m` (`-show-title-is-movie`) to interpret it as a movie.
+Pass `-e` (`-show-title-is-episode`) to interpret it as an episode and keep TITLE as the episode title.
 The note shows on each such file, also when its title is already correct.
