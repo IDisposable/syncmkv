@@ -1,0 +1,37 @@
+name: Fuzz
+
+# Runs each fuzz test for a longer time than CI can.
+# go test in CI runs only the seed inputs.
+# When a fuzz test fails, the failing input is in the fuzz-failures artifact.
+# Copy it to internal/name/testdata/fuzz/ to make it a regression test.
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      fuzztime:
+        description: Time for each fuzz test, for example 30s or 5m
+        type: string
+        default: 2m
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - env:
+          FUZZTIME: ${{ inputs.fuzztime || '2m' }}
+        run: make fuzz FUZZTIME="$FUZZTIME"
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: fuzz-failures
+          path: internal/name/testdata/fuzz/
+          if-no-files-found: ignore

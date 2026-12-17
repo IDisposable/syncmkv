@@ -6,6 +6,10 @@ The version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- CI runs only the fuzz seed inputs. The full fuzz run is a separate weekly workflow, which you can also run by hand.
+
 ## [1.3.3] - 2026-12-16
 
 ### Added
