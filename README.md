@@ -29,139 +29,6 @@ The program does not write a file until you pass `-a` (`-apply`).
 Pass `-r` (`-rewrite`) as well when a longer title does not fit in the header.
 Without `-rewrite`, that file is skipped.
 
-## Install
-
-### Windows
-
-Install with [winget](https://learn.microsoft.com/windows/package-manager/winget/):
-
-```sh
-winget install IDisposable.syncmkv
-```
-
-winget puts `syncmkv` on the `PATH`. Open a new terminal to use it.
-
-| Task | Command |
-| --- | --- |
-| Upgrade | `winget upgrade IDisposable.syncmkv` |
-| Uninstall | `winget uninstall IDisposable.syncmkv` |
-
-### macOS and Linux with Homebrew
-
-Install with [Homebrew](https://brew.sh):
-
-```sh
-brew install IDisposable/tap/syncmkv
-```
-
-| Task | Command |
-| --- | --- |
-| Upgrade | `brew upgrade syncmkv` |
-| Uninstall | `brew uninstall syncmkv` |
-
-### Ubuntu and Debian
-
-Add the syncmkv APT repository one time:
-
-```sh
-sudo install -d -m 0755 /etc/apt/keyrings
-sudo curl -fsSLo /etc/apt/keyrings/syncmkv.gpg https://idisposable.github.io/syncmkv/syncmkv.gpg
-echo "deb [signed-by=/etc/apt/keyrings/syncmkv.gpg] https://idisposable.github.io/syncmkv ./" | sudo tee /etc/apt/sources.list.d/syncmkv.list
-```
-
-Then install:
-
-```sh
-sudo apt update
-sudo apt install syncmkv
-```
-
-| Task | Command |
-| --- | --- |
-| Upgrade | `sudo apt update && sudo apt upgrade` |
-| Uninstall | `sudo apt remove syncmkv` |
-
-The repository has amd64 and arm64 packages of the latest release.
-Each GitHub release also has the `.deb` files, for `sudo apt install ./syncmkv_<version>_amd64.deb`.
-
-### Archives
-
-The GitHub Releases page has builds for Linux, macOS, and Windows, on amd64 and arm64.
-Each archive contains the `syncmkv` program, this file, and `LICENSE`.
-`checksums.txt` has the SHA-256 of each archive and package.
-
-On macOS, a downloaded program is blocked until you remove the quarantine attribute:
-
-```sh
-xattr -d com.apple.quarantine syncmkv
-```
-
-## Release
-
-1. In `CHANGELOG.md`, rename `[Unreleased]` to the new version and date, add an empty `[Unreleased]` section, and update the links at the end. Commit.
-2. Push an annotated tag that starts with `v`.
-
-```sh
-git tag -a v1.4.0 -m "syncmkv v1.4.0"
-git push origin v1.4.0
-```
-
-The release workflow tests the code, builds each archive, and makes the GitHub release.
-The text of the release is the `CHANGELOG.md` section for the version.
-When that section is missing or empty, the workflow stops before it builds.
-
-A tag with a hyphen, such as `v1.1.0-rc1`, makes a prerelease.
-A prerelease with no section of its own uses the `[Unreleased]` section.
-`syncmkv -version` shows the tag of the build.
-
-For a release that is not a prerelease, the workflow also publishes the new version to APT, winget, and Homebrew.
-Each channel is its own workflow and needs a repository secret. Without the secret, the workflow does nothing.
-
-| Workflow | Action | Secret | Value |
-| --- | --- | --- | --- |
-| `apt.yml` | Deploy the APT repository to GitHub Pages | `APT_GPG_PRIVATE_KEY` | Armored GPG private key with no passphrase. Pages source must be "GitHub Actions", and the `github-pages` environment must allow tags `v*`. |
-| `winget.yml` | Open a pull request on [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) | `WINGET_TOKEN` | Classic, `public_repo` scope. Also needs a fork of winget-pkgs in the owner account. |
-| `homebrew.yml` | Write `Formula/syncmkv.rb` to [IDisposable/homebrew-tap](https://github.com/IDisposable/homebrew-tap) | `HOMEBREW_TAP_TOKEN` | Fine-grained, Contents read and write on homebrew-tap |
-
-To publish a release to one channel again, run its workflow by hand:
-
-```sh
-gh workflow run winget.yml -R IDisposable/syncmkv -f tag=v1.2.1
-```
-
-## Build
-
-The program needs Go 1.27.5.
-It uses [Feregotto Romain (@gravity-zero)](https://github.com/gravity-zero)'s excellent [`mkvgo`](https://github.com/gravity-zero/mkvgo/) module to read and write Matroska files.
-
-```sh
-go build -o bin/syncmkv ./cmd/syncmkv
-```
-
-`make build` also sets the version from `git describe`. Set `VERSION=...` to use a different version.
-
-| Target | Result |
-| --- | --- |
-| `make test` | The unit tests |
-| `make fuzz` | Each fuzz test for `FUZZTIME` (default `30s`) |
-| `make cross` | A build for each release platform in `bin/<package>/` |
-| `make dist` | The release archives, the `.deb` packages, and `checksums.txt` in `bin/dist/` |
-| `make notes` | The `CHANGELOG.md` section for `VERSION` in `bin/notes.md` |
-| `make formula` | The Homebrew formula in `bin/syncmkv.rb`, from `packaging/homebrew/syncmkv.rb` and `bin/dist/checksums.txt` |
-| `make apt APT_KEY=<key ID>` | The signed APT repository in `bin/apt/`, from the `.deb` files in `bin/dist/` |
-| `make clean` | Removes `bin/` |
-
-`make dist` needs `zip`, `tar`, `sha256sum`, and `dpkg-deb`.
-`make apt` needs `apt-ftparchive` (package `apt-utils`) and `gpg`.
-
-## How this is built
-
-The maintainer writes this project with help from AI coding agents.
-The maintainer reads, tests, and commits each change.
-Agents follow the rules in [AGENTS.md](AGENTS.md).
-Only the release workflow builds release files, and each file has a build provenance attestation.
-[SECURITY.md](SECURITY.md) tells how to verify a download and how to report a vulnerability.
-
 ## Use
 
 ```sh
@@ -236,3 +103,136 @@ The program interprets such a group as an episode, and shows a note on the file.
 Pass `-m` (`-movies`) if all files are movies.
 Pass `-e` (`-episodes`) if all files are episodes. TITLE is then kept as the episode title.
 The note shows on each such file, also when its title is already correct.
+
+## Install
+
+### Windows
+
+Install with [winget](https://learn.microsoft.com/windows/package-manager/winget/):
+
+```sh
+winget install IDisposable.syncmkv
+```
+
+winget puts `syncmkv` on the `PATH`. Open a new terminal to use it.
+
+| Task | Command |
+| --- | --- |
+| Upgrade | `winget upgrade IDisposable.syncmkv` |
+| Uninstall | `winget uninstall IDisposable.syncmkv` |
+
+### macOS and Linux with Homebrew
+
+Install with [Homebrew](https://brew.sh):
+
+```sh
+brew install IDisposable/tap/syncmkv
+```
+
+| Task | Command |
+| --- | --- |
+| Upgrade | `brew upgrade syncmkv` |
+| Uninstall | `brew uninstall syncmkv` |
+
+### Ubuntu and Debian
+
+Add the syncmkv APT repository one time:
+
+```sh
+sudo install -d -m 0755 /etc/apt/keyrings
+sudo curl -fsSLo /etc/apt/keyrings/syncmkv.gpg https://idisposable.github.io/syncmkv/syncmkv.gpg
+echo "deb [signed-by=/etc/apt/keyrings/syncmkv.gpg] https://idisposable.github.io/syncmkv ./" | sudo tee /etc/apt/sources.list.d/syncmkv.list
+```
+
+Then install:
+
+```sh
+sudo apt update
+sudo apt install syncmkv
+```
+
+| Task | Command |
+| --- | --- |
+| Upgrade | `sudo apt update && sudo apt upgrade` |
+| Uninstall | `sudo apt remove syncmkv` |
+
+The repository has amd64 and arm64 packages of the latest release.
+Each GitHub release also has the `.deb` files, for `sudo apt install ./syncmkv_<version>_amd64.deb`.
+
+### Archives
+
+The GitHub Releases page has builds for Linux, macOS, and Windows, on amd64 and arm64.
+Each archive contains the `syncmkv` program, this file, and `LICENSE`.
+`checksums.txt` has the SHA-256 of each archive and package.
+
+On macOS, a downloaded program is blocked until you remove the quarantine attribute:
+
+```sh
+xattr -d com.apple.quarantine syncmkv
+```
+
+## Build
+
+The program needs Go 1.27.5.
+It uses [Feregotto Romain (@gravity-zero)](https://github.com/gravity-zero)'s excellent [`mkvgo`](https://github.com/gravity-zero/mkvgo/) module to read and write Matroska files.
+
+```sh
+go build -o bin/syncmkv ./cmd/syncmkv
+```
+
+`make build` also sets the version from `git describe`. Set `VERSION=...` to use a different version.
+
+| Target | Result |
+| --- | --- |
+| `make test` | The unit tests |
+| `make fuzz` | Each fuzz test for `FUZZTIME` (default `30s`) |
+| `make cross` | A build for each release platform in `bin/<package>/` |
+| `make dist` | The release archives, the `.deb` packages, and `checksums.txt` in `bin/dist/` |
+| `make notes` | The `CHANGELOG.md` section for `VERSION` in `bin/notes.md` |
+| `make formula` | The Homebrew formula in `bin/syncmkv.rb`, from `packaging/homebrew/syncmkv.rb` and `bin/dist/checksums.txt` |
+| `make apt APT_KEY=<key ID>` | The signed APT repository in `bin/apt/`, from the `.deb` files in `bin/dist/` |
+| `make clean` | Removes `bin/` |
+
+`make dist` needs `zip`, `tar`, `sha256sum`, and `dpkg-deb`.
+`make apt` needs `apt-ftparchive` (package `apt-utils`) and `gpg`.
+
+## Release
+
+1. In `CHANGELOG.md`, rename `[Unreleased]` to the new version and date, add an empty `[Unreleased]` section, and update the links at the end. Commit.
+2. Push an annotated tag that starts with `v`.
+
+```sh
+git tag -a v1.4.0 -m "syncmkv v1.4.0"
+git push origin v1.4.0
+```
+
+The release workflow tests the code, builds each archive, and makes the GitHub release.
+The text of the release is the `CHANGELOG.md` section for the version.
+When that section is missing or empty, the workflow stops before it builds.
+
+A tag with a hyphen, such as `v1.1.0-rc1`, makes a prerelease.
+A prerelease with no section of its own uses the `[Unreleased]` section.
+`syncmkv -version` shows the tag of the build.
+
+For a release that is not a prerelease, the workflow also publishes the new version to APT, winget, and Homebrew.
+Each channel is its own workflow and needs a repository secret. Without the secret, the workflow does nothing.
+
+| Workflow | Action | Secret | Value |
+| --- | --- | --- | --- |
+| `apt.yml` | Deploy the APT repository to GitHub Pages | `APT_GPG_PRIVATE_KEY` | Armored GPG private key with no passphrase. Pages source must be "GitHub Actions", and the `github-pages` environment must allow tags `v*`. |
+| `winget.yml` | Open a pull request on [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) | `WINGET_TOKEN` | Classic, `public_repo` scope. Also needs a fork of winget-pkgs in the owner account. |
+| `homebrew.yml` | Write `Formula/syncmkv.rb` to [IDisposable/homebrew-tap](https://github.com/IDisposable/homebrew-tap) | `HOMEBREW_TAP_TOKEN` | Fine-grained, Contents read and write on homebrew-tap |
+
+To publish a release to one channel again, run its workflow by hand:
+
+```sh
+gh workflow run winget.yml -R IDisposable/syncmkv -f tag=v1.2.1
+```
+
+## How this is built
+
+The maintainer writes this project with help from AI coding agents.
+The maintainer reads, tests, and commits each change.
+Agents follow the rules in [AGENTS.md](AGENTS.md).
+Only the release workflow builds release files, and each file has a build provenance attestation.
+[SECURITY.md](SECURITY.md) tells how to verify a download and how to report a vulnerability.
