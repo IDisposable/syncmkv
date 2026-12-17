@@ -129,7 +129,7 @@ gh workflow run winget.yml -R IDisposable/syncmkv -f tag=v1.2.1
 ## Build
 
 The program needs Go 1.27.5.
-It uses [Feregotto Romain (@gravity-zero0)](https://github.com/gravity-zero)'s excellent [`mkvgo`](https://github.com/gravity-zero/mkvgo/) module to read and write Matroska files.
+It uses [Feregotto Romain (@gravity-zero)](https://github.com/gravity-zero)'s excellent [`mkvgo`](https://github.com/gravity-zero/mkvgo/) module to read and write Matroska files.
 
 ```sh
 go build -o bin/syncmkv ./cmd/syncmkv
@@ -167,8 +167,8 @@ No path means the current directory.
 | `-a` | `-apply` | Write the new title |
 | `-s` | `-series` | Set a TV title to `Series - S01E01 - Title` |
 | `-r` | `-rewrite` | Allow a full file copy when the title does not fit in the header |
-| `-m` | `-show-title-is-movie` | Interpret every file as a movie |
-| `-e` | `-show-title-is-episode` | Interpret every file as an episode |
+| `-m` | `-movies` | Interpret every file as a movie |
+| `-e` | `-episodes` | Interpret every file as an episode |
 | `-t` | `-mark` | Add CONTENT_TYPE `Movie` (`-m`) or `TV Show` (`-e`) to a file that has none |
 | `-n` | `-recurse=false` | Do not process subdirectories |
 | `-v` | `-verbose` | Show files that already have the correct title |
@@ -206,7 +206,7 @@ TV episode: `Under the Night (1)`
 With `-series`: `Andromeda - S01E01 - Under the Night (1)`
 
 An episode title that is the same as the show name is left out, and a note shows on the file.
-Pass `-e` (`-show-title-is-episode`) to keep it: `Lost - S01E04 - Lost`.
+Pass `-e` (`-episodes`) to keep it: `Lost - S01E04 - Lost`.
 
 ## Tags
 
@@ -220,6 +220,6 @@ A movie can also store that same title in SHOW. That does not make it a series.
 Some MP4 converters also write a season and an episode number on a movie, for example SHOW `Cell`, TITLE `Cell`, SEASON_NUMBER `1`, EPISODE_ID `101`.
 An episode whose title is the same as its show has those same tags.
 The program interprets such a group as an episode, and shows a note on the file.
-Pass `-m` (`-show-title-is-movie`) if all files are movies.
-Pass `-e` (`-show-title-is-episode`) if all files are episodes. TITLE is then kept as the episode title.
+Pass `-m` (`-movies`) if all files are movies.
+Pass `-e` (`-episodes`) if all files are episodes. TITLE is then kept as the episode title.
 The note shows on each such file, also when its title is already correct.

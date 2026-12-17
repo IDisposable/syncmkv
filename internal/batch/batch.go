@@ -50,8 +50,8 @@ type fileOpts struct {
 }
 
 const (
-	optMovie   = "-m (-show-title-is-movie)"
-	optEpisode = "-e (-show-title-is-episode)"
+	optMovie   = "-m (-movies)"
+	optEpisode = "-e (-episodes)"
 
 	noteShowIsTitle = "SHOW is the same as TITLE, so this could be a movie or an episode. Pass " + optMovie + " if all files are movies, or " + optEpisode + " if all files are episodes."
 	noteTitleIsShow = "The episode title is the same as the show name, so it is left out. Pass " + optEpisode + " to keep it."
@@ -266,8 +266,8 @@ func Run(args []string, stdout, stderr io.Writer) int {
 	apply := false
 	rewrite := false
 	series := false
-	showIsMovie := false
-	showIsEpisode := false
+	movies := false
+	episodes := false
 	mark := false
 	recurse := true
 	verbose := false
@@ -286,10 +286,10 @@ func Run(args []string, stdout, stderr io.Writer) int {
 			rewrite = true
 		case "s", "series":
 			series = true
-		case "m", "show-title-is-movie":
-			showIsMovie = true
-		case "e", "show-title-is-episode":
-			showIsEpisode = true
+		case "m", "movies":
+			movies = true
+		case "e", "episodes":
+			episodes = true
 		case "t", "mark":
 			mark = true
 		case "recurse", "recurse=true":
@@ -311,16 +311,16 @@ func Run(args []string, stdout, stderr io.Writer) int {
 	}
 	kind := name.KindAuto
 	switch {
-	case showIsMovie && showIsEpisode:
-		fmt.Fprintf(stderr, "pass -show-title-is-movie or -show-title-is-episode, not both\n")
+	case movies && episodes:
+		fmt.Fprintf(stderr, "pass -movies or -episodes, not both\n")
 		return 2
-	case showIsMovie:
+	case movies:
 		kind = name.KindMovie
-	case showIsEpisode:
+	case episodes:
 		kind = name.KindEpisode
 	}
 	if mark && kind == name.KindAuto {
-		fmt.Fprintf(stderr, "-mark needs -show-title-is-movie or -show-title-is-episode\n")
+		fmt.Fprintf(stderr, "-mark needs -movies or -episodes\n")
 		return 2
 	}
 	if len(paths) == 0 {
@@ -521,16 +521,16 @@ In zsh, quote a file pattern. An unquoted *.mkv stops in zsh when this directory
   syncmkv .
 
 Options:
-  -a, -apply                  write the new title
-  -s, -series                 set a TV title to "Series - S01E01 - Title"
-  -r, -rewrite                allow a full file copy when the title does not fit in the header
-  -m, -show-title-is-movie    interpret every file as a movie
-  -e, -show-title-is-episode  interpret every file as an episode
-  -t, -mark                   add CONTENT_TYPE "Movie" (-m) or "TV Show" (-e) to a file that has none
-  -n, -recurse=false          do not process subdirectories
-  -v, -verbose                show files that already have the correct title
-  -V, -version                show the program version
-  -h, -help                   show this help
+  -a, -apply          write the new title
+  -s, -series         set a TV title to "Series - S01E01 - Title"
+  -r, -rewrite        allow a full file copy when the title does not fit in the header
+  -m, -movies         interpret every file as a movie
+  -e, -episodes       interpret every file as an episode
+  -t, -mark           add CONTENT_TYPE "Movie" (-m) or "TV Show" (-e) to a file that has none
+  -n, -recurse=false  do not process subdirectories
+  -v, -verbose        show files that already have the correct title
+  -V, -version        show the program version
+  -h, -help           show this help
 
 A long option can also start with two dashes, such as --apply.
 Give each short option separately: -a -s, not -as.

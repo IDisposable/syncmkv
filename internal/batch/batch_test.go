@@ -27,7 +27,7 @@ func TestShortOptions(t *testing.T) {
 	dir := t.TempDir()
 	for _, args := range [][]string{
 		{"-a", "-r", "-s", "-m", "-n", "-v", dir},
-		{"--apply", "--rewrite", "--series", "--show-title-is-movie", "--recurse=false", "--verbose", dir},
+		{"--apply", "--rewrite", "--series", "--movies", "--recurse=false", "--verbose", dir},
 	} {
 		var out, errb bytes.Buffer
 		if code := Run(args, &out, &errb); code != 0 {
@@ -40,13 +40,13 @@ func TestShortOptions(t *testing.T) {
 			t.Fatalf("%v: code %d out %q", args, code, out.String())
 		}
 	}
-	for _, args := range [][]string{{"-e", dir}, {"--show-title-is-episode", dir}} {
+	for _, args := range [][]string{{"-e", dir}, {"--episodes", dir}, {"-episodes", dir}} {
 		var out, errb bytes.Buffer
 		if code := Run(args, &out, &errb); code != 0 {
 			t.Fatalf("%v: code %d %s", args, code, errb.String())
 		}
 	}
-	for _, args := range [][]string{{"-t", "-m", dir}, {"--mark", "--show-title-is-episode", dir}} {
+	for _, args := range [][]string{{"-t", "-m", dir}, {"--mark", "--episodes", dir}, {"-mark", "-movies", dir}} {
 		var out, errb bytes.Buffer
 		if code := Run(args, &out, &errb); code != 0 {
 			t.Fatalf("%v: code %d %s", args, code, errb.String())

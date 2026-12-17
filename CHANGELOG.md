@@ -12,6 +12,7 @@ The version numbers follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- `-show-title-is-movie` is now `-movies`, and `-show-title-is-episode` is now `-episodes`. The short options `-m` and `-e` do not change.
 - The build uses Go 1.27.5.
 
 ### Fixed
