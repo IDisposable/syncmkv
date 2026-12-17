@@ -12,7 +12,7 @@ import (
 	"syncmkv/internal/name"
 )
 
-// testdata/episode.mkv has tags at levels 70 (show), 60 (season) and 50 (episode).
+// testdata/episode.mkv has tags at levels 70 (show), 60 (season), and 50 (episode).
 // Level 50 is the default, so the file does not store it.
 // A write must keep each level, or players read all tags as level 50.
 func TestWriteKeepsTagLevels(t *testing.T) {

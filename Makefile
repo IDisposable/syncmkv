@@ -1,4 +1,4 @@
-.PHONY: test build cross dist notes formula apt clean
+.PHONY: test fuzz build cross dist notes formula apt clean
 
 VERSION ?= $(shell git describe --tags --always --dirty)
 LDFLAGS := -s -w -X syncmkv/internal/batch.Version=$(VERSION)
@@ -18,6 +18,12 @@ DEB = syncmkv_$(DEBVER)_$(ARCH)
 
 test:
 	go test ./...
+
+# fuzz runs each fuzz target for FUZZTIME. Go fuzzes one target at a time.
+FUZZTIME ?= 30s
+FUZZ_TARGETS := FuzzFromPath FuzzWildPath FuzzSame
+fuzz:
+	$(foreach f,$(FUZZ_TARGETS),go test ./internal/name/ -run='^$$' -fuzz='^$(f)$$' -fuzztime=$(FUZZTIME) &&) true
 
 build:
 	go build -trimpath -ldflags "$(LDFLAGS)" -o bin/syncmkv ./cmd/syncmkv

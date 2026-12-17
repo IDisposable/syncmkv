@@ -536,7 +536,7 @@ A long option can also start with two dashes, such as --apply.
 Give each short option separately: -a -s, not -as.
 Give -m or -e, not both. -mark needs one of them.
 
--m ignores the show, season and episode tags, and reads the path as a movie.
+-m ignores the show, season, and episode tags, and reads the path as a movie.
 -e lets the path give the season and episode numbers, and keeps an episode
 title that is the same as the show name.
 Without -m or -e, CONTENT_TYPE "Movie" or "TV Show" in the file does the same.

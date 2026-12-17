@@ -8,6 +8,7 @@
 [![Homebrew](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2FIDisposable%2Fhomebrew-tap%2Fmain%2FFormula%2Fsyncmkv.rb&search=version%20%22(.*)%22&replace=%241&label=homebrew)](https://github.com/IDisposable/homebrew-tap)
 [![APT](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fidisposable.github.io%2Fsyncmkv%2FPackages&search=Version%3A%20(.*)&replace=%241&label=apt)](#ubuntu-and-debian)
 [![License](https://img.shields.io/github/license/IDisposable/syncmkv)](LICENSE)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/IDisposable/syncmkv/badge)](https://scorecard.dev/viewer/?uri=github.com/IDisposable/syncmkv)
 
 syncmkv sets the segment title inside each MKV file.
 Players such as VLC show this title.
@@ -139,6 +140,8 @@ go build -o bin/syncmkv ./cmd/syncmkv
 
 | Target | Result |
 | --- | --- |
+| `make test` | The unit tests |
+| `make fuzz` | Each fuzz test for `FUZZTIME` (default `30s`) |
 | `make cross` | A build for each release platform in `bin/<package>/` |
 | `make dist` | The release archives, the `.deb` packages, and `checksums.txt` in `bin/dist/` |
 | `make notes` | The `CHANGELOG.md` section for `VERSION` in `bin/notes.md` |
@@ -148,6 +151,14 @@ go build -o bin/syncmkv ./cmd/syncmkv
 
 `make dist` needs `zip`, `tar`, `sha256sum`, and `dpkg-deb`.
 `make apt` needs `apt-ftparchive` (package `apt-utils`) and `gpg`.
+
+## How this is built
+
+The maintainer writes this project with help from AI coding agents.
+The maintainer reads, tests, and commits each change.
+Agents follow the rules in [AGENTS.md](AGENTS.md).
+Only the release workflow builds release files, and each file has a build provenance attestation.
+[SECURITY.md](SECURITY.md) tells how to verify a download and how to report a vulnerability.
 
 ## Use
 
@@ -185,8 +196,8 @@ Use `-m` in a folder that holds only movies, and `-e` in a folder that holds onl
 
 | Option | Result |
 | --- | --- |
-| `-m` | Ignores SHOW, season and episode tags. Reads the path as a movie. The movie title is the first TITLE at the movie level, not a collection title. |
-| `-e` | Lets the path give the show, season and episode number when the tags do not. Keeps an episode title that is the same as the show name. |
+| `-m` | Ignores SHOW, season, and episode tags. Reads the path as a movie. The movie title is the first TITLE at the movie level, not a collection title. |
+| `-e` | Lets the path give the show, season, and episode number when the tags do not. Keeps an episode title that is the same as the show name. |
 
 A note shows on each file that `-m` or `-e` makes a different kind.
 

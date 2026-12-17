@@ -8,7 +8,12 @@ The version numbers follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Status badges in `README.md` for CI, the release workflow, the latest release, downloads, winget, Homebrew, APT and the license.
+- Status badges in `README.md` for CI, the release workflow, the latest release, downloads, winget, Homebrew, APT, the license, and the OpenSSF Scorecard.
+- Build provenance attestations for each release archive and Debian package. Verify a download with `gh attestation verify <file> -R IDisposable/syncmkv`.
+- `SECURITY.md` with how to report a vulnerability and how to verify a download.
+- `AGENTS.md` with the rules for AI coding agents, and a README section on how the project is built.
+- Fuzz tests for the path and title rules, and `make fuzz`.
+- CI runs `govulncheck` and a short fuzz run. Dependabot updates Go modules and GitHub Actions each week. OpenSSF Scorecard runs each week.
 
 ### Changed
 
@@ -39,8 +44,8 @@ The version numbers follow [Semantic Versioning](https://semver.org/).
 - Short options: `-a`, `-s`, `-r`, `-m`, `-e`, `-t`, `-n`, `-v`, `-V`, `-h`.
 - Each long option also starts with two dashes, such as `--apply`.
 - `-verbose` is the long name of `-v`.
-- `-m` (`-show-title-is-movie`) interprets every file as a movie. It ignores SHOW, season and episode tags, and reads the path as a movie. The movie title is the first TITLE at the movie level, not a collection title.
-- `-e` (`-show-title-is-episode`) interprets every file as an episode. The path can give the show, season and episode number. An episode title that is the same as the show name is kept.
+- `-m` (`-show-title-is-movie`) interprets every file as a movie. It ignores SHOW, season, and episode tags, and reads the path as a movie. The movie title is the first TITLE at the movie level, not a collection title.
+- `-e` (`-show-title-is-episode`) interprets every file as an episode. The path can give the show, season, and episode number. An episode title that is the same as the show name is kept.
 - `-t` (`-mark`) adds CONTENT_TYPE `Movie` or `TV Show` to a file that has none. It needs `-m` or `-e`. It never changes or removes a tag.
 - Notes on files that can be a movie or an episode, on episodes whose title is the same as the show name, and on files that `-m` or `-e` makes a different kind.
 
@@ -85,7 +90,7 @@ The version numbers follow [Semantic Versioning](https://semver.org/).
 ### Added
 
 - `-version` shows the program version.
-- Release archives for Linux, macOS and Windows, on amd64 and arm64.
+- Release archives for Linux, macOS, and Windows, on amd64 and arm64.
 
 ### Fixed
 

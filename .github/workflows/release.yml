@@ -16,6 +16,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -31,6 +33,14 @@ jobs:
         env:
           VERSION: ${{ github.ref_name }}
         run: make dist
+      # Users verify a download with: gh attestation verify <file> -R IDisposable/syncmkv
+      - name: Build provenance
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            bin/dist/*.zip
+            bin/dist/*.tar.gz
+            bin/dist/*.deb
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
