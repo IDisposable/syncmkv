@@ -8,13 +8,13 @@ The title comes from the tags in the file.
 MKV Tag Editor writes those tags.
 A movie uses the movie title.
 A TV episode uses the episode title.
-Pass `-series` to use `Series - S01E01 - Episode Title` instead.
+Pass `-s` (`-series`) to use `Series - S01E01 - Episode Title` instead.
 
 When a tag is missing, the program reads the folder name and the file name.
 
-The program does not write a file until you pass `-apply`.
+The program does not write a file until you pass `-a` (`-apply`).
 `-apply` updates the header in place.
-Pass `-rewrite` as well when a longer title does not fit in the header.
+Pass `-r` (`-rewrite`) as well when a longer title does not fit in the header.
 Without `-rewrite`, that file is skipped.
 
 ## Install
@@ -137,12 +137,28 @@ go build -o bin/syncmkv ./cmd/syncmkv
 
 ```sh
 syncmkv /path/to/videos
-syncmkv -apply /path/to/videos
+syncmkv -a /path/to/videos
 ```
 
 A directory includes MKV files in its subdirectories.
 The top directory does not need to contain an MKV file.
 No path means the current directory.
+
+### Options
+
+| Short | Long | Result |
+| --- | --- | --- |
+| `-a` | `-apply` | Write the new title |
+| `-s` | `-series` | Set a TV title to `Series - S01E01 - Title` |
+| `-r` | `-rewrite` | Allow a full file copy when the title does not fit in the header |
+| `-m` | `-show-title-is-movie` | Interpret a tag group having SHOW with the same TITLE as a movie |
+| `-n` | `-recurse=false` | Do not process subdirectories |
+| `-v` | `-verbose` | Show files that already have the correct title |
+| `-V` | `-version` | Show the program version |
+| `-h` | `-help` | Show the help |
+
+A long option can also start with two dashes, such as `--apply`.
+Give each short option separately: `-a -s`, not `-as`.
 
 ## Title text
 
@@ -155,6 +171,8 @@ TV episode: `Under the Night (1)`
 
 With `-series`: `Andromeda - S01E01 - Under the Night (1)`
 
+An episode title that is the same as the show name is left out.
+
 ## Tags
 
 The show title is a TITLE tag in its own tag group.
@@ -163,3 +181,9 @@ The episode number is EPISODE_ID, or PART_NUMBER on the episode group.
 The episode name is TITLE on the episode group.
 A movie stores its title in TITLE.
 A movie can also store that same title in SHOW. That does not make it a series.
+
+Some MP4 converters also write a season and an episode number on a movie, for example SHOW `Cell`, TITLE `Cell`, SEASON_NUMBER `1`, EPISODE_ID `101`.
+An episode whose title is the same as its show has those same tags.
+The program interprets such a group as an episode, and shows a note on the file.
+Pass `-m` (`-show-title-is-movie`) to interpret it as a movie.
+The note shows on each such file, also when its title is already correct.

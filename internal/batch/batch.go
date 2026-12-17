@@ -33,16 +33,25 @@ type Result struct {
 	Kind   string
 	Action string
 	Reason string
+	Note   string
 }
 
 // fileOpts controls a write. Rewrite allows a full file copy when the new
 // title does not fit in the header. It is off unless the user passes -rewrite.
 // series selects "Series - S01E01 - Title". It is off unless the user passes -series.
+// showIsMovie interprets a tag group having SHOW with the same TITLE as a movie. It is off
+// unless the user passes -show-title-is-movie.
 type fileOpts struct {
-	apply   bool
-	rewrite bool
-	series  bool
+	apply       bool
+	rewrite     bool
+	series      bool
+	showIsMovie bool
 }
+
+const (
+	noteShowIsTitle = "SHOW is the same as TITLE, so this could be a movie. Pass -m (-show-title-is-movie) to use TITLE as a movie title."
+	noteShowIsMovie = "SHOW is the same as TITLE. -m (-show-title-is-movie) interprets it as a movie. Make sure that this is not an episode."
+)
 
 // File reads one MKV file and sets the segment title when apply is true.
 func File(ctx context.Context, path string, opt fileOpts) (Result, error) {
@@ -50,9 +59,15 @@ func File(ctx context.Context, path string, opt fileOpts) (Result, error) {
 	if err != nil {
 		return Result{Path: path, Action: ActError}, err
 	}
-	tags := name.FromGroups(groupsOf(c.Tags))
+	tags := name.FromGroups(groupsOf(c.Tags), opt.showIsMovie)
 	title, kind, reason, ok := name.Desired(name.Merge(tags, name.FromPath(path)), opt.series)
 	res := Result{Path: path, Old: c.Info.Title, New: title, Kind: kind}
+	if tags.ShowIsTitle {
+		res.Note = noteShowIsTitle
+		if opt.showIsMovie {
+			res.Note = noteShowIsMovie
+		}
+	}
 	if !ok {
 		res.Action = ActSkip
 		res.Reason = reason
@@ -163,35 +178,41 @@ func Run(args []string, stdout, stderr io.Writer) int {
 	apply := false
 	rewrite := false
 	series := false
+	showIsMovie := false
 	recurse := true
 	verbose := false
 	var paths []string
 	for i := 0; i < len(args); i++ {
 		a := args[i]
-		switch {
-		case a == "-apply":
+		if !strings.HasPrefix(a, "-") {
+			paths = append(paths, a)
+			continue
+		}
+		// A long option can start with one or two dashes.
+		switch strings.TrimPrefix(a[1:], "-") {
+		case "a", "apply":
 			apply = true
-		case a == "-rewrite" || a == "--rewrite":
+		case "r", "rewrite":
 			rewrite = true
-		case a == "-series" || a == "--series":
+		case "s", "series":
 			series = true
-		case a == "-recurse" || a == "--recurse" || a == "-recurse=true" || a == "--recurse=true":
+		case "m", "show-title-is-movie":
+			showIsMovie = true
+		case "recurse", "recurse=true":
 			recurse = true
-		case a == "-recurse=false" || a == "--recurse=false":
+		case "n", "recurse=false":
 			recurse = false
-		case a == "-v":
+		case "v", "verbose":
 			verbose = true
-		case a == "-version" || a == "--version":
+		case "V", "version":
 			fmt.Fprintf(stdout, "syncmkv %s\n", Version)
 			return 0
-		case a == "-h" || a == "-help" || a == "--help":
+		case "h", "help":
 			fmt.Fprint(stderr, usage)
 			return 0
-		case strings.HasPrefix(a, "-"):
+		default:
 			fmt.Fprintf(stderr, "unknown option %s\n%s", a, usage)
 			return 2
-		default:
-			paths = append(paths, a)
 		}
 	}
 	if len(paths) == 0 {
@@ -206,7 +227,7 @@ func Run(args []string, stdout, stderr io.Writer) int {
 	ctx := context.Background()
 	var change, same, skip, failed int
 	for _, path := range files {
-		res, err := File(ctx, path, fileOpts{apply: apply, rewrite: rewrite, series: series})
+		res, err := File(ctx, path, fileOpts{apply: apply, rewrite: rewrite, series: series, showIsMovie: showIsMovie})
 		switch res.Action {
 		case ActChange:
 			change++
@@ -218,14 +239,17 @@ func Run(args []string, stdout, stderr io.Writer) int {
 			if res.Reason != "" {
 				fmt.Fprintf(stdout, "  %s\n", res.Reason)
 			}
+			printNote(stdout, res)
 		case ActSame:
 			same++
-			if verbose {
+			if verbose || res.Note != "" {
 				fmt.Fprintf(stdout, "SAME %s\n  %q\n", res.Path, res.Old)
+				printNote(stdout, res)
 			}
 		case ActSkip:
 			skip++
 			fmt.Fprintf(stdout, "SKIP %s\n  %s\n", res.Path, res.Reason)
+			printNote(stdout, res)
 		default:
 			failed++
 			code = 1
@@ -237,6 +261,12 @@ func Run(args []string, stdout, stderr io.Writer) int {
 	}
 	fmt.Fprintf(stdout, "change %d, same %d, skip %d, error %d\n", change, same, skip, failed)
 	return code
+}
+
+func printNote(w io.Writer, res Result) {
+	if res.Note != "" {
+		fmt.Fprintf(w, "  note: %s\n", res.Note)
+	}
 }
 
 func collect(paths []string, recurse bool) ([]string, []error) {
@@ -380,10 +410,18 @@ In zsh, quote a file pattern. An unquoted *.mkv stops in zsh when this directory
   syncmkv .
 
 Options:
-  -apply          write the new title
-  -series         set a TV title to "Series - S01E01 - Title"
-  -rewrite        allow a full file copy when the title does not fit in the header
-  -recurse=false  do not enter subdirectories
-  -v              show files that already have the correct title
-  -version        show the program version
+  -a, -apply                write the new title
+  -s, -series               set a TV title to "Series - S01E01 - Title"
+  -r, -rewrite              allow a full file copy when the title does not fit in the header
+  -m, -show-title-is-movie  interpret a tag group having SHOW with the same TITLE as a movie
+  -n, -recurse=false        do not process subdirectories
+  -v, -verbose              show files that already have the correct title
+  -V, -version              show the program version
+  -h, -help                 show this help
+
+A long option can also start with two dashes, such as --apply.
+Give each short option separately: -a -s, not -as.
+
+A note shows on each file where SHOW is the same as TITLE and a season or
+episode number is set. Such a file can be a movie or an episode.
 `

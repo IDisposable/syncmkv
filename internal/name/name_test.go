@@ -25,8 +25,12 @@ func TestWildTitle(t *testing.T) {
 	}
 }
 
+func fromGroups(groups []Group) Fields {
+	return FromGroups(groups, false)
+}
+
 func TestMovieTitle(t *testing.T) {
-	f := FromGroups([]Group{{
+	f := fromGroups([]Group{{
 		Items: []Item{{Name: "TITLE", Value: "Flyboys"}},
 	}})
 	title, kind, _, ok := Desired(f, false)
@@ -36,20 +40,57 @@ func TestMovieTitle(t *testing.T) {
 }
 
 func TestMovieShowIsNotASeries(t *testing.T) {
-	f := FromGroups([]Group{{
+	f := fromGroups([]Group{{
 		Items: []Item{
 			{Name: "SHOW", Value: "Hart's War"},
 			{Name: "TITLE", Value: "Hart's War"},
 		},
 	}})
 	title, kind, _, ok := Desired(f, false)
-	if !ok || kind != "movie" || title != "Hart's War" {
-		t.Fatalf("got %q %s ok=%v", title, kind, ok)
+	if !ok || kind != "movie" || title != "Hart's War" || f.ShowIsTitle {
+		t.Fatalf("got %q %s ok=%v showIsTitle=%v", title, kind, ok, f.ShowIsTitle)
+	}
+}
+
+func TestShowIsTitleWithNumbers(t *testing.T) {
+	groups := []Group{{
+		Items: []Item{
+			{Name: "SHOW", Value: "Cell"},
+			{Name: "SEASON_NUMBER", Value: "1"},
+			{Name: "EPISODE_ID", Value: "101"},
+			{Name: "TITLE", Value: "Cell"},
+		},
+	}}
+	path := FromPath("/movies/Horror/Cell (2016).mkv")
+
+	// Without the option, the group is an episode and the result does not change.
+	f := FromGroups(groups, false)
+	if !f.ShowIsTitle {
+		t.Fatal("ShowIsTitle is not set")
+	}
+	got := Merge(f, path)
+	if _, kind, reason, ok := Desired(got, false); ok || kind != "series" || reason != "episode title is missing" {
+		t.Fatalf("episode: %s %q ok=%v", kind, reason, ok)
+	}
+	if title, _, _, ok := Desired(got, true); !ok || title != "Cell - S01E101" {
+		t.Fatalf("episode with -series: %q ok=%v", title, ok)
+	}
+
+	// With the option, the group is a movie.
+	f = FromGroups(groups, true)
+	if !f.ShowIsTitle {
+		t.Fatal("ShowIsTitle is not set with the option")
+	}
+	got = Merge(f, path)
+	for _, series := range []bool{false, true} {
+		if title, kind, _, ok := Desired(got, series); !ok || kind != "movie" || title != "Cell" {
+			t.Fatalf("movie series=%v: %q %s ok=%v", series, title, kind, ok)
+		}
 	}
 }
 
 func TestSeriesGroups(t *testing.T) {
-	f := FromGroups([]Group{
+	f := fromGroups([]Group{
 		{Items: []Item{{Name: "TITLE", Value: "Andromeda"}}},
 		{Items: []Item{{Name: "PART_NUMBER", Value: "1"}}},
 		{Items: []Item{
@@ -72,7 +113,7 @@ func TestSeriesGroups(t *testing.T) {
 }
 
 func TestPathFillsMissingNumbers(t *testing.T) {
-	tags := FromGroups([]Group{
+	tags := fromGroups([]Group{
 		{Items: []Item{{Name: "TITLE", Value: "Andromeda"}}},
 		{Items: []Item{{Name: "TITLE", Value: "Under the Night"}}},
 	})
@@ -97,7 +138,7 @@ func TestEpisodePath(t *testing.T) {
 }
 
 func TestEpisodePartStays(t *testing.T) {
-	f := FromGroups([]Group{
+	f := fromGroups([]Group{
 		{Items: []Item{{Name: "TITLE", Value: "Andromeda"}}},
 		{Items: []Item{{Name: "PART_NUMBER", Value: "5"}}},
 		{Items: []Item{
@@ -114,7 +155,7 @@ func TestEpisodePartStays(t *testing.T) {
 	if !ok || title != "Andromeda - S05E01 - The Weight (1)" {
 		t.Fatalf("series title %q ok=%v", title, ok)
 	}
-	both := FromGroups([]Group{{
+	both := fromGroups([]Group{{
 		Items: []Item{{Name: "TITLE", Value: "The Weight (1) (2005)"}},
 	}})
 	title, _, _, ok = Desired(both, false)
@@ -132,7 +173,7 @@ func TestMoviePath(t *testing.T) {
 }
 
 func TestMovieYearRemoved(t *testing.T) {
-	f := FromGroups([]Group{{
+	f := fromGroups([]Group{{
 		Items: []Item{{Name: "TITLE", Value: "A View to a Kill (1985)"}},
 	}})
 	title, kind, _, ok := Desired(f, false)
@@ -144,7 +185,7 @@ func TestMovieYearRemoved(t *testing.T) {
 	if !ok || kind != "movie" || title != "A View to a Kill" {
 		t.Fatalf("path title %q %s ok=%v", title, kind, ok)
 	}
-	kept := FromGroups([]Group{{
+	kept := fromGroups([]Group{{
 		Items: []Item{{Name: "TITLE", Value: "1917"}},
 	}})
 	title, _, _, ok = Desired(kept, false)

@@ -4,12 +4,15 @@
 // One group holds the season number. One group holds the episode.
 // A movie file has one group, and its TITLE is the movie title.
 // SHOW on that movie group is the same title. It does not make the file a series.
+// A group with SHOW the same as TITLE and a season or episode number can be a movie
+// or an episode. It is an episode unless the caller asks for a movie.
 package name
 
 import (
 	"fmt"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -36,6 +39,7 @@ type Fields struct {
 	EpisodeTitle string
 	MovieTitle   string
 	SeriesHint   bool
+	ShowIsTitle  bool
 }
 
 var (
@@ -80,11 +84,19 @@ var genericDir = map[string]bool{
 }
 
 // FromGroups reads the movie or episode identity from Matroska tag groups.
-func FromGroups(groups []Group) Fields {
+// showIsMovie interprets a group having SHOW with the same TITLE as a movie, and ignores its
+// SHOW, season and episode number. Some MP4 converters write such a group for a movie.
+func FromGroups(groups []Group, showIsMovie bool) Fields {
 	var f Fields
 	var show, bareTitle, movieTitle, episodeTitle string
 	for _, g := range groups {
 		titles, parts, groupShow, seasonN, seasonOK, episodeN, episodeOK := flatten(g)
+		if (seasonOK || episodeOK) && groupShow != "" && slices.ContainsFunc(titles, func(t string) bool { return strings.EqualFold(t, groupShow) }) {
+			f.ShowIsTitle = true
+			if showIsMovie {
+				groupShow, seasonOK, episodeOK = "", false, false
+			}
+		}
 		if seasonOK {
 			f.SeriesHint = true
 			if !f.SeasonSet {

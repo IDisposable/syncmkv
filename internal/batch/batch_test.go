@@ -20,6 +20,29 @@ func TestRewriteFlag(t *testing.T) {
 	}
 }
 
+func TestShortOptions(t *testing.T) {
+	dir := t.TempDir()
+	for _, args := range [][]string{
+		{"-a", "-r", "-s", "-m", "-n", "-v", dir},
+		{"--apply", "--rewrite", "--series", "--show-title-is-movie", "--recurse=false", "--verbose", dir},
+	} {
+		var out, errb bytes.Buffer
+		if code := Run(args, &out, &errb); code != 0 {
+			t.Fatalf("%v: code %d %s", args, code, errb.String())
+		}
+	}
+	for _, args := range [][]string{{"-V"}, {"--version"}} {
+		var out, errb bytes.Buffer
+		if code := Run(args, &out, &errb); code != 0 || out.String() != "syncmkv "+Version+"\n" {
+			t.Fatalf("%v: code %d out %q", args, code, out.String())
+		}
+	}
+	var out, errb bytes.Buffer
+	if code := Run([]string{"-as", dir}, &out, &errb); code != 2 {
+		t.Fatalf("-as: code %d", code)
+	}
+}
+
 func TestCollectQuotedGlob(t *testing.T) {
 	root := t.TempDir()
 	nested := filepath.Join(root, "Drama")
