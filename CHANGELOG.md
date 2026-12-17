@@ -6,6 +6,18 @@ The version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Status badges in `README.md` for CI, the release workflow, the latest release, downloads, winget, Homebrew, APT and the license.
+
+### Changed
+
+- The build uses Go 1.27.5.
+
+### Fixed
+
+- The release workflow does not fail when the package is not yet in winget-pkgs. The winget job skips the submit and writes a notice.
+
 ## [1.3.2] - 2026-12-16
 
 ### Fixed

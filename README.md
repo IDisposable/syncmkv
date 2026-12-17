@@ -128,7 +128,7 @@ gh workflow run winget.yml -R IDisposable/syncmkv -f tag=v1.2.1
 
 ## Build
 
-The program needs Go 1.27.1.
+The program needs Go 1.27.5.
 It uses the `mkvgo` module to read and write Matroska files.
 
 ```sh
