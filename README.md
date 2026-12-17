@@ -1,5 +1,7 @@
 # syncmkv
 
+![syncmkv sets the segment title inside MKV files from their tags or their file names](.github/social-preview.svg)
+
 [![CI](https://github.com/IDisposable/syncmkv/actions/workflows/ci.yml/badge.svg)](https://github.com/IDisposable/syncmkv/actions/workflows/ci.yml)
 [![Release](https://github.com/IDisposable/syncmkv/actions/workflows/release.yml/badge.svg)](https://github.com/IDisposable/syncmkv/actions/workflows/release.yml)
 [![GitHub release](https://img.shields.io/github/v/release/IDisposable/syncmkv)](https://github.com/IDisposable/syncmkv/releases/latest)

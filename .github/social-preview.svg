@@ -32,7 +32,7 @@
 
   <text x="72" y="320" font-family="Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="104" font-weight="700" fill="#e6edf3" letter-spacing="-2">syncmkv</text>
 
-  <text font-family="Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="30" fill="#9198a1">
+  <text font-family="Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="28" fill="#9198a1">
     <tspan x="74" y="378">Sets the segment title inside MKV files</tspan>
     <tspan x="74" y="418">from their tags or their file names.</tspan>
   </text>
