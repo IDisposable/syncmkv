@@ -6,6 +6,12 @@ The version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-16
+
+### Fixed
+
+- A file below a season folder with no episode number in its name, such as `Season 09/Featurettes/Clara's Journey!.mkv`, gets its file name as the title. Before, it was skipped with "episode title is missing". With `-s` it is still skipped, because the episode number is missing.
+
 ## [1.3.1] - 2026-12-16
 
 ### Added
@@ -79,7 +85,8 @@ The version numbers follow [Semantic Versioning](https://semver.org/).
 
 - First release.
 
-[Unreleased]: https://github.com/IDisposable/syncmkv/compare/v1.3.1...HEAD
+[Unreleased]: https://github.com/IDisposable/syncmkv/compare/v1.3.2...HEAD
+[1.3.2]: https://github.com/IDisposable/syncmkv/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/IDisposable/syncmkv/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/IDisposable/syncmkv/compare/v1.2.3...v1.3.0
 [1.2.3]: https://github.com/IDisposable/syncmkv/compare/v1.2.2...v1.2.3
