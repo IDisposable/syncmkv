@@ -1,5 +1,14 @@
 # syncmkv
 
+[![CI](https://github.com/IDisposable/syncmkv/actions/workflows/ci.yml/badge.svg)](https://github.com/IDisposable/syncmkv/actions/workflows/ci.yml)
+[![Release](https://github.com/IDisposable/syncmkv/actions/workflows/release.yml/badge.svg)](https://github.com/IDisposable/syncmkv/actions/workflows/release.yml)
+[![GitHub release](https://img.shields.io/github/v/release/IDisposable/syncmkv)](https://github.com/IDisposable/syncmkv/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/IDisposable/syncmkv/total)](https://github.com/IDisposable/syncmkv/releases)
+[![winget](https://img.shields.io/winget/v/IDisposable.syncmkv)](#windows)
+[![Homebrew](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2FIDisposable%2Fhomebrew-tap%2Fmain%2FFormula%2Fsyncmkv.rb&search=version%20%22(.*)%22&replace=%241&label=homebrew)](https://github.com/IDisposable/homebrew-tap)
+[![APT](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fidisposable.github.io%2Fsyncmkv%2FPackages&search=Version%3A%20(.*)&replace=%241&label=apt)](#ubuntu-and-debian)
+[![License](https://img.shields.io/github/license/IDisposable/syncmkv)](LICENSE)
+
 syncmkv sets the segment title inside each MKV file.
 Players such as VLC show this title.
 The program does not rename the file.
