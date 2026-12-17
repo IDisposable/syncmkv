@@ -1,0 +1,82 @@
+# Changelog
+
+This file records the changes in each release.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+The version numbers follow [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [1.3.0] - 2026-12-16
+
+### Added
+
+- Short options: `-a`, `-s`, `-r`, `-m`, `-e`, `-t`, `-n`, `-v`, `-V`, `-h`.
+- Each long option also starts with two dashes, such as `--apply`.
+- `-verbose` is the long name of `-v`.
+- `-m` (`-show-title-is-movie`) interprets every file as a movie. It ignores SHOW, season and episode tags, and reads the path as a movie. The movie title is the first TITLE at the movie level, not a collection title.
+- `-e` (`-show-title-is-episode`) interprets every file as an episode. The path can give the show, season and episode number. An episode title that is the same as the show name is kept.
+- `-t` (`-mark`) adds CONTENT_TYPE `Movie` or `TV Show` to a file that has none. It needs `-m` or `-e`. It never changes or removes a tag.
+- Notes on files that can be a movie or an episode, on episodes whose title is the same as the show name, and on files that `-m` or `-e` makes a different kind.
+
+### Changed
+
+- A file with CONTENT_TYPE `Movie` or `TV Show` is interpreted as with `-m` or `-e`. An option overrides the tag.
+- A file with a note is listed also when its title is already correct.
+
+## [1.2.3] - 2026-12-15
+
+### Changed
+
+- The build uses the released mkvgo v0.77.0 in place of a patched copy.
+
+## [1.2.2] - 2026-12-14
+
+### Fixed
+
+- A title that does not fit in the header is found by the mkvgo error type, not by the error text.
+
+## [1.2.1] - 2026-12-14
+
+### Added
+
+- Homebrew formula in the tap `IDisposable/tap`, for macOS and Linux.
+- Debian packages for amd64 and arm64.
+- APT repository at `https://idisposable.github.io/syncmkv`.
+
+## [1.2.0] - 2026-12-14
+
+### Added
+
+- winget package `IDisposable.syncmkv`.
+- MIT license.
+
+### Changed
+
+- The archives hold their files at the root, with no version folder.
+
+## [1.1.0] - 2026-12-14
+
+### Added
+
+- `-version` shows the program version.
+- Release archives for Linux, macOS and Windows, on amd64 and arm64.
+
+### Fixed
+
+- A full rewrite (`-rewrite`) keeps the target level of each tag. Before, an episode lost its episode title and number.
+- A `_` in a file name matches any one character in the title, because a file name cannot hold some characters. `What Time_` matches the title `What Time?`.
+
+## [1.0.0] - 2026-10-11
+
+### Added
+
+- First release.
+
+[Unreleased]: https://github.com/IDisposable/syncmkv/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/IDisposable/syncmkv/compare/v1.2.3...v1.3.0
+[1.2.3]: https://github.com/IDisposable/syncmkv/compare/v1.2.2...v1.2.3
+[1.2.2]: https://github.com/IDisposable/syncmkv/compare/v1.2.1...v1.2.2
+[1.2.1]: https://github.com/IDisposable/syncmkv/compare/v1.2.0...v1.2.1
+[1.2.0]: https://github.com/IDisposable/syncmkv/compare/v1.1.0...v1.2.0
+[1.1.0]: https://github.com/IDisposable/syncmkv/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/IDisposable/syncmkv/releases/tag/v1.0.0

@@ -86,14 +86,20 @@ xattr -d com.apple.quarantine syncmkv
 
 ## Release
 
-Push a tag that starts with `v`. The release workflow tests the code, builds each archive, and makes the GitHub release.
+1. In `CHANGELOG.md`, rename `[Unreleased]` to the new version and date, add an empty `[Unreleased]` section, and update the links at the end. Commit.
+2. Push an annotated tag that starts with `v`.
 
 ```sh
-git tag v1.0.0
-git push origin v1.0.0
+git tag -a v1.4.0 -m "syncmkv v1.4.0"
+git push origin v1.4.0
 ```
 
+The release workflow tests the code, builds each archive, and makes the GitHub release.
+The text of the release is the `CHANGELOG.md` section for the version.
+When that section is missing or empty, the workflow stops before it builds.
+
 A tag with a hyphen, such as `v1.1.0-rc1`, makes a prerelease.
+A prerelease with no section of its own uses the `[Unreleased]` section.
 `syncmkv -version` shows the tag of the build.
 
 For a release that is not a prerelease, the workflow also publishes the new version to APT, winget, and Homebrew.
@@ -126,6 +132,7 @@ go build -o bin/syncmkv ./cmd/syncmkv
 | --- | --- |
 | `make cross` | A build for each release platform in `bin/<package>/` |
 | `make dist` | The release archives, the `.deb` packages, and `checksums.txt` in `bin/dist/` |
+| `make notes` | The `CHANGELOG.md` section for `VERSION` in `bin/notes.md` |
 | `make formula` | The Homebrew formula in `bin/syncmkv.rb`, from `packaging/homebrew/syncmkv.rb` and `bin/dist/checksums.txt` |
 | `make apt APT_KEY=<key ID>` | The signed APT repository in `bin/apt/`, from the `.deb` files in `bin/dist/` |
 | `make clean` | Removes `bin/` |

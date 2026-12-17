@@ -21,6 +21,10 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+      - name: Release notes
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: make notes
       - run: go vet ./...
       - run: go test ./...
       - name: Build
@@ -34,7 +38,7 @@ jobs:
         run: |
           prerelease=""
           case "$VERSION" in *-*) prerelease=--prerelease ;; esac
-          gh release create "$VERSION" bin/dist/* --title "$VERSION" --generate-notes --verify-tag $prerelease
+          gh release create "$VERSION" bin/dist/* --title "$VERSION" --notes-file bin/notes.md --verify-tag $prerelease
 
   apt:
     needs: release

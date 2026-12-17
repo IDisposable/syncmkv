@@ -1,4 +1,4 @@
-.PHONY: test build cross dist formula apt clean
+.PHONY: test build cross dist notes formula apt clean
 
 VERSION ?= $(shell git describe --tags --always --dirty)
 LDFLAGS := -s -w -X syncmkv/internal/batch.Version=$(VERSION)
@@ -29,6 +29,15 @@ cross: $(addprefix cross-,$(PLATFORMS))
 dist: $(addprefix dist-,$(PLATFORMS)) deb-linux-amd64 deb-linux-arm64
 	cd bin/dist && sha256sum syncmkv_* > checksums.txt
 
+# notes writes the CHANGELOG.md section for VERSION to bin/notes.md, and fails when it is empty.
+# A prerelease with no section of its own uses the Unreleased section.
+SECTION = awk -v want='[$(1)]' '/^\#\# /{ if (on) exit; on = ($$2 == want); next } on' CHANGELOG.md
+notes:
+	mkdir -p bin
+	$(call SECTION,$(PLAINVER)) > bin/notes.md
+	$(if $(findstring -,$(VERSION)),grep -q '[^[:space:]]' bin/notes.md || $(call SECTION,Unreleased) > bin/notes.md)
+	grep -q '[^[:space:]]' bin/notes.md || { echo "CHANGELOG.md has no notes for $(VERSION)" >&2; exit 1; }
+
 # formula writes the Homebrew formula for VERSION to bin/syncmkv.rb.
 # It reads the archive hashes from bin/dist/checksums.txt.
 formula:
@@ -53,12 +62,12 @@ apt:
 
 cross-%:
 	CGO_ENABLED=0 GOOS=$(OS) GOARCH=$(ARCH) go build -trimpath -ldflags "$(LDFLAGS)" -o bin/$(PKG)/syncmkv$(EXE) ./cmd/syncmkv
-	cp README.md LICENSE bin/$(PKG)/
+	cp README.md LICENSE CHANGELOG.md bin/$(PKG)/
 
 # The files go at the archive root. The winget manifest uses the path syncmkv.exe in the zip.
 dist-%: cross-%
 	mkdir -p bin/dist
-	$(if $(filter windows,$(OS)),cd bin/$(PKG) && zip -q ../dist/$(PKG).zip syncmkv.exe README.md LICENSE,tar -C bin/$(PKG) -czf bin/dist/$(PKG).tar.gz syncmkv README.md LICENSE)
+	$(if $(filter windows,$(OS)),cd bin/$(PKG) && zip -q ../dist/$(PKG).zip syncmkv.exe README.md LICENSE CHANGELOG.md,tar -C bin/$(PKG) -czf bin/dist/$(PKG).tar.gz syncmkv README.md LICENSE CHANGELOG.md)
 
 # deb-% builds a Debian package in bin/dist/, for example deb-linux-amd64.
 deb-%: cross-%
@@ -67,6 +76,7 @@ deb-%: cross-%
 	install -m 0755 bin/$(PKG)/syncmkv bin/deb/$(DEB)/usr/bin/syncmkv
 	install -m 0644 README.md bin/deb/$(DEB)/usr/share/doc/syncmkv/README.md
 	install -m 0644 LICENSE bin/deb/$(DEB)/usr/share/doc/syncmkv/copyright
+	gzip -9n < CHANGELOG.md > bin/deb/$(DEB)/usr/share/doc/syncmkv/changelog.gz
 	printf '%s\n' \
 		'Package: syncmkv' \
 		'Version: $(DEBVER)' \
