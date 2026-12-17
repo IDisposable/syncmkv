@@ -151,8 +151,9 @@ No path means the current directory.
 | `-a` | `-apply` | Write the new title |
 | `-s` | `-series` | Set a TV title to `Series - S01E01 - Title` |
 | `-r` | `-rewrite` | Allow a full file copy when the title does not fit in the header |
-| `-m` | `-show-title-is-movie` | Interpret a tag group having SHOW with the same TITLE as a movie |
-| `-e` | `-show-title-is-episode` | Interpret a tag group having SHOW with the same TITLE as an episode, and keep an episode title that is the same as the show name |
+| `-m` | `-show-title-is-movie` | Interpret every file as a movie |
+| `-e` | `-show-title-is-episode` | Interpret every file as an episode |
+| `-t` | `-mark` | Add CONTENT_TYPE `Movie` (`-m`) or `TV Show` (`-e`) to a file that has none |
 | `-n` | `-recurse=false` | Do not process subdirectories |
 | `-v` | `-verbose` | Show files that already have the correct title |
 | `-V` | `-version` | Show the program version |
@@ -160,8 +161,22 @@ No path means the current directory.
 
 A long option can also start with two dashes, such as `--apply`.
 Give each short option separately: `-a -s`, not `-as`.
-Give `-m` or `-e`, not both.
+Give `-m` or `-e`, not both. `-mark` needs one of them.
+
+### Movie and episode folders
+
 Use `-m` in a folder that holds only movies, and `-e` in a folder that holds only shows.
+
+| Option | Result |
+| --- | --- |
+| `-m` | Ignores SHOW, season and episode tags. Reads the path as a movie. The movie title is the first TITLE at the movie level, not a collection title. |
+| `-e` | Lets the path give the show, season and episode number when the tags do not. Keeps an episode title that is the same as the show name. |
+
+A note shows on each file that `-m` or `-e` makes a different kind.
+
+`-mark` adds a CONTENT_TYPE tag. It never changes or removes a tag.
+When a file has CONTENT_TYPE `Movie` or `TV Show`, the program acts as with `-m` or `-e`, with no option.
+An option overrides the tag, and a note shows.
 
 ## Title text
 
@@ -189,6 +204,6 @@ A movie can also store that same title in SHOW. That does not make it a series.
 Some MP4 converters also write a season and an episode number on a movie, for example SHOW `Cell`, TITLE `Cell`, SEASON_NUMBER `1`, EPISODE_ID `101`.
 An episode whose title is the same as its show has those same tags.
 The program interprets such a group as an episode, and shows a note on the file.
-Pass `-m` (`-show-title-is-movie`) to interpret it as a movie.
-Pass `-e` (`-show-title-is-episode`) to interpret it as an episode and keep TITLE as the episode title.
+Pass `-m` (`-show-title-is-movie`) if all files are movies.
+Pass `-e` (`-show-title-is-episode`) if all files are episodes. TITLE is then kept as the episode title.
 The note shows on each such file, also when its title is already correct.
