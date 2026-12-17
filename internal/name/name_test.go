@@ -165,6 +165,17 @@ func TestEpisodeTakesNumbersFromThePath(t *testing.T) {
 	}
 }
 
+func TestSeasonExtraUsesFileName(t *testing.T) {
+	p := filepath.Join("Doctor Who 2005", "Season 09", "Featurettes", "Clara's Journey!.mkv")
+	if title, kind, _, ok := Desired(FromPath(p), false); !ok || kind != "series" || title != "Clara's Journey!" {
+		t.Fatalf("got %q %s ok=%v", title, kind, ok)
+	}
+	// No episode number, so the series form cannot be made.
+	if _, _, reason, ok := Desired(FromPath(p), true); ok || reason != "series season or episode is missing" {
+		t.Fatalf("series: reason %q ok=%v", reason, ok)
+	}
+}
+
 func TestMovieFromPathIgnoresSeries(t *testing.T) {
 	p := "/movies/Season 1/Movie 2x01.mkv"
 	if f := FromPath(p); !f.SeriesHint {

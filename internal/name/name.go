@@ -329,6 +329,9 @@ func FromPath(path string) Fields {
 				if f.EpisodeTitle == "" {
 					f.EpisodeTitle = title
 				}
+			} else if f.EpisodeTitle == "" {
+				// No number, such as an extra in Season 09/Featurettes: the name is the title.
+				f.EpisodeTitle = stem
 			}
 		}
 	}
