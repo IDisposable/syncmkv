@@ -76,6 +76,7 @@ dist-%: cross-%
 	$(if $(filter windows,$(OS)),cd bin/$(PKG) && zip -q ../dist/$(PKG).zip syncmkv.exe README.md LICENSE CHANGELOG.md,tar -C bin/$(PKG) -czf bin/dist/$(PKG).tar.gz syncmkv README.md LICENSE CHANGELOG.md)
 
 # deb-% builds a Debian package in bin/dist/, for example deb-linux-amd64.
+# It sets the file modes in a temporary folder, because chmod has no effect on a Windows drive in WSL.
 deb-%: cross-%
 	rm -rf bin/deb/$(DEB)
 	mkdir -p bin/deb/$(DEB)/DEBIAN bin/deb/$(DEB)/usr/bin bin/deb/$(DEB)/usr/share/doc/syncmkv bin/dist
@@ -95,8 +96,11 @@ deb-%: cross-%
 		' syncmkv sets the segment title of MKV files from their tags,' \
 		' or from the folder name and the file name.' \
 		> bin/deb/$(DEB)/DEBIAN/control
-	chmod -R u=rwX,go=rX bin/deb/$(DEB)
-	dpkg-deb --build --root-owner-group bin/deb/$(DEB) bin/dist/$(DEB).deb
+	tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && \
+		cp -R bin/deb/$(DEB)/. "$$tmp" && \
+		chmod -R u=rw,go=r,a+X "$$tmp" && \
+		chmod 0755 "$$tmp/usr/bin/syncmkv" && \
+		dpkg-deb --build --root-owner-group "$$tmp" bin/dist/$(DEB).deb
 
 clean:
 	rm -rf bin

@@ -6,6 +6,10 @@ The version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `make dist` builds the Debian packages when the repository is on a Windows drive in WSL.
+
 ## [1.3.4] - 2027-01-01
 
 ### Changed
