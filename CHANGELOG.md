@@ -6,12 +6,21 @@ The version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.3.4] - 2027-01-01
+
 ### Changed
 
+- The build uses mkvgo v0.79.3.
 - Each release has the build provenance bundle as `syncmkv_<version>.intoto.jsonl`.
 - CodeQL scans the Go code and the workflows.
 - Each workflow sets its token permissions at the top level.
 - CI runs only the fuzz seed inputs. The full fuzz run is a separate weekly workflow, which you can also run by hand.
+
+### Fixed
+
+- `-apply` does not update a damaged file in place when the write is not safe. Before, the write could erase the media in the file. Such a file needs `-rewrite`.
+- `-apply` updates a file that has a short run of null bytes between elements. Before, the file gave the error "invalid VINT: leading zero byte".
+- A full rewrite (`-rewrite`) keeps the languages and flags of chapters, and the flags and codec state of blocks.
 
 ## [1.3.3] - 2026-12-16
 
@@ -112,7 +121,8 @@ The version numbers follow [Semantic Versioning](https://semver.org/).
 
 - First release.
 
-[Unreleased]: https://github.com/IDisposable/syncmkv/compare/v1.3.3...HEAD
+[Unreleased]: https://github.com/IDisposable/syncmkv/compare/v1.3.4...HEAD
+[1.3.4]: https://github.com/IDisposable/syncmkv/compare/v1.3.3...v1.3.4
 [1.3.3]: https://github.com/IDisposable/syncmkv/compare/v1.3.2...v1.3.3
 [1.3.2]: https://github.com/IDisposable/syncmkv/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/IDisposable/syncmkv/compare/v1.3.0...v1.3.1
